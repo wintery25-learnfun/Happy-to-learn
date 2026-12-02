@@ -657,6 +657,8 @@
     const LINE_OA_ID = "@661lxdyd";
     // 方案三（LINE LIFF）：已綁定樂學歡樂賣專屬 LIFF ID
     const LIFF_ID = "2012935572-cSZlHSkz";
+    // Google 試算表自動收單 Webhook 網址（部署 Apps Script 後貼上 /exec 網址即可自動記帳）
+    const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxGgB1rjLXSurCUkrH9uCD6Q6WihdR7rgvwac07dn0k511_oy2awdI8MDC2YVL6-Bwg/exec";
     const STORE_NAME = "樂學歡樂賣";
 
     const BANK_INFO = {
@@ -712,8 +714,11 @@
     let cart = [];
     let currentCheckoutMode = "transfer"; // 'cod' | 'transfer'
     let currentCheckoutTotal = 0;
+    let currentOrderId = "";
+    let syncedOrderIds = new Set();
     let isLiffReady = false;
     let isInLineClient = false;
+    let customerLineName = "";
 
     try {
       const savedCart = JSON.parse(localStorage.getItem("lexue_fun_shop_cart_v2") || "[]");
@@ -736,9 +741,12 @@
         if (liff.isLoggedIn()) {
           try {
             const profile = await liff.getProfile();
-            const nameInput = document.getElementById("buyerName");
-            if (profile && profile.displayName && nameInput && !nameInput.value.trim()) {
-              nameInput.value = profile.displayName;
+            if (profile && profile.displayName) {
+              customerLineName = profile.displayName;
+              const nameInput = document.getElementById("buyerName");
+              if (nameInput && !nameInput.value.trim()) {
+                nameInput.value = profile.displayName;
+              }
             }
           } catch (profileErr) {
             // 若未勾選 profile 權限則靜默略過
@@ -1731,12 +1739,22 @@
       return true;
     }
 
+    function generateOrderId() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const datePart = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+      const randPart = String(Math.floor(1000 + Math.random() * 9000));
+      return `LX${datePart}-${randPart}`;
+    }
+
     function openCheckoutModal(mode) {
       if (cart.length === 0) {
         showToast("購物車還是空的喔！請先挑選商品");
         return;
       }
       if (!validateBuyerInfo()) return;
+
+      currentOrderId = generateOrderId();
 
       let total = 0;
       let totalQty = 0;
@@ -1859,7 +1877,7 @@
       modal.classList.remove("flex");
     }
 
-    // ==================== 剪貼簿複製與 LINE 訂單產生（方案三 LIFF + 方案一備援） ====================
+    // ==================== 剪貼簿複製與 LINE / 試算表雙軌同步 ====================
     function copyTextToClipboard(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
@@ -1898,9 +1916,92 @@
       copyTextToClipboard(String(currentCheckoutTotal), "已複製金額：" + currentCheckoutTotal);
     }
 
+    function buildStructuredOrderPayload(mode) {
+      if (cart.length === 0) return null;
+
+      const orderId = currentOrderId || generateOrderId();
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const note = document.getElementById("buyerNote").value.trim();
+      const locationRadio = document.querySelector('input[name="pickupLocation"]:checked');
+      const timeRadio = document.querySelector('input[name="pickupTime"]:checked');
+      const pickupLocation = locationRadio ? locationRadio.value : "樂學補習班櫃檯(澎湖縣馬公市西文里新店北路67號)";
+      const pickupTime = timeRadio ? timeRadio.value : "星期一.三.四.五 13：30~18：00";
+      const last5 = mode === "transfer" ? document.getElementById("transferLast5").value.trim() : "";
+
+      let total = 0;
+      let totalQty = 0;
+      let hasUnpriced = false;
+
+      const structuredItems = cart.map((item) => {
+        totalQty += item.qty;
+        const subtotal = item.price !== null ? item.price * item.qty : null;
+        if (subtotal !== null) {
+          total += subtotal;
+        } else {
+          hasUnpriced = true;
+        }
+        return {
+          zoneName: item.zoneName,
+          id: item.id,
+          name: item.name,
+          qty: item.qty,
+          price: item.price,
+          subtotal: subtotal,
+          userNote: item.userNote || ""
+        };
+      });
+
+      const itemsSummary = structuredItems.map((item, idx) => {
+        const pricePart = item.subtotal !== null ? `NT$${item.subtotal}` : "私訊詢價";
+        const notePart = item.userNote ? `（備註:${item.userNote}）` : "";
+        return `${idx + 1}.[${item.zoneName}|${item.id}] ${item.name} x${item.qty} (${pricePart})${notePart}`;
+      }).join("\n");
+
+      return {
+        orderId: orderId,
+        orderTime: new Date().toLocaleString("zh-TW", { hour12: false }),
+        buyerName: name,
+        buyerPhone: phone,
+        lineName: customerLineName || "",
+        paymentMode: mode === "transfer" ? "轉帳取貨" : "取貨付款",
+        last5: last5,
+        pickupLocation: pickupLocation,
+        pickupTime: pickupTime,
+        itemsSummary: itemsSummary,
+        totalQty: totalQty,
+        totalAmount: hasUnpriced ? `${total}（另含詢價品項）` : total,
+        buyerNote: note,
+        items: structuredItems
+      };
+    }
+
+    function syncOrderToGoogleSheet(payload) {
+      const webhookUrl = String(GAS_WEBHOOK_URL || "").trim();
+      if (!webhookUrl || !payload) return;
+      if (syncedOrderIds.has(payload.orderId)) return;
+
+      syncedOrderIds.add(payload.orderId);
+      try {
+        fetch(webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        }).catch((err) => {
+          console.warn("試算表背景同步未完成：", err);
+        });
+      } catch (e) {
+        console.warn("試算表背景同步異常：", e);
+      }
+    }
+
     function buildOrderText(mode) {
       if (cart.length === 0) return null;
 
+      const orderId = currentOrderId || generateOrderId();
       const name = document.getElementById("buyerName").value.trim();
       const phone = document.getElementById("buyerPhone").value.trim();
       const note = document.getElementById("buyerNote").value.trim();
@@ -1929,7 +2030,8 @@
         return itemLines.join("\n");
       });
 
-      let text = `【${STORE_NAME} 訂購單】\n\n`;
+      let text = `【${STORE_NAME} 訂購單】\n`;
+      text += `訂單編號：${orderId}\n\n`;
       text += `■ 訂購資訊\n`;
       text += `訂購人：${name}\n`;
       text += `聯絡電話：${phone}\n`;
@@ -1983,6 +2085,10 @@
     async function confirmOrderToLine() {
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
+
+      // 同步寫入 Google 試算表（若已設定 GAS_WEBHOOK_URL）
+      const payload = buildStructuredOrderPayload(currentCheckoutMode);
+      syncOrderToGoogleSheet(payload);
 
       // 靜默複製一份至剪貼簿作為雙重保險
       copyTextToClipboard(text, "");
