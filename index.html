@@ -3,228 +3,888 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>樂學小店｜精選二手教具・桌遊・益智玩具</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <title>樂學歡樂賣小店｜銅板價教具線上選購</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fafaf9;
+      color: #1e293b;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
 </head>
-<body>
-  <!-- Sticky Header -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="#" class="brand" id="brandHome">
-        <span class="brand-logo" aria-hidden="true">🎲</span>
-        <div class="brand-text">
-          <h1 id="storeName">樂學小店</h1>
-          <p id="storeSubtitle">精選二手教具・桌遊・卡牌・益智積木出清</p>
-        </div>
-      </a>
+<body class="min-h-screen flex flex-col">
 
-      <div class="header-search">
-        <span class="search-icon" aria-hidden="true">🔍</span>
-        <input
-          type="search"
-          id="searchInput"
-          placeholder="搜尋教具名稱、貨號（如：大富翁、UNO、003）..."
-          autocomplete="off"
-        />
-        <button type="button" id="clearSearchBtn" class="clear-search hidden" aria-label="清除搜尋">✕</button>
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200/70 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-800 truncate">樂學歡樂賣小店</h1>
+            <span class="hidden md:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">銅板價尋寶</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">希望大家可以用銅板價買回喜歡的商品</p>
+        </div>
       </div>
 
-      <button type="button" class="cart-trigger" id="openCartBtn" aria-label="開啟購物車">
-        <span class="cart-icon" aria-hidden="true">🛒</span>
-        <span class="cart-label">購物車</span>
-        <span class="cart-badge" id="cartCountBadge">0</span>
-      </button>
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" title="加入樂學歡樂賣小店官方 LINE"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-[#06C755] bg-[#06C755]/10 hover:bg-[#06C755]/20 rounded-xl transition">
+          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          <span class="hidden sm:inline">官方 LINE</span>
+        </a>
+
+        <button id="reloadBtn" onclick="loadCSV()" title="重新同步最新庫存"
+          class="p-2 text-slate-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <button onclick="toggleCart(true)"
+          class="relative bg-orange-500 hover:bg-orange-600 text-white px-3.5 sm:px-4 py-2 rounded-xl font-semibold text-sm shadow-sm transition flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="hidden xs:inline sm:inline">購物車</span>
+          <span id="cartBadge" class="bg-amber-300 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Hero Banner -->
-  <section class="hero">
-    <div class="container hero-inner">
-      <div class="hero-copy">
-        <span class="hero-badge" id="heroBadge">限時出清・單件 NT$30 起</span>
-        <h2 id="heroTitle">精選教具與桌遊，給孩子最棒的玩中學體驗</h2>
-        <p id="heroDescription">全部商品皆為實物拍攝整理，分為 7 大主題類別。選好喜歡的教具加入購物車，結帳時一鍵複製訂單或傳送 LINE 即可輕鬆下單！</p>
-        <div class="hero-steps">
-          <div class="step-pill"><span>1</span> 挑選教具加入購物車</div>
-          <div class="step-pill"><span>2</span> 一鍵複製訂單明細</div>
-          <div class="step-pill"><span>3</span> 傳送 LINE 確認寄出</div>
+  <!-- 商店歡迎橫幅 -->
+  <section class="bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 border-b border-amber-200/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 bg-white/80 px-3 py-1 rounded-full border border-orange-200 shadow-2xs">
+          <span>✨ 嚴選教具・桌遊・繪畫用品</span>
         </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">樂學歡樂賣小店</h2>
+        <p class="text-sm sm:text-base text-slate-600 font-medium">希望大家可以用銅板價買回喜歡的商品</p>
       </div>
-      <div class="hero-stats" id="heroStats">
-        <div class="stat-card">
-          <div class="stat-value" id="statItems">--</div>
-          <div class="stat-label">精選品項</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="statStock">--</div>
-          <div class="stat-label">現貨總數</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value" id="statMinPrice">NT$30</div>
-          <div class="stat-label">親民起價</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">7 大類</div>
-          <div class="stat-label">完整分類</div>
-        </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white text-sm font-bold rounded-xl shadow-sm transition">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          加官方 LINE 詢問 / 下單
+        </a>
       </div>
     </div>
   </section>
 
-  <!-- Category & Filter Toolbar -->
-  <section class="toolbar-section">
-    <div class="container">
-      <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="商品分類"></div>
+  <!-- 搜尋與篩選控制列 -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
+      <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+        <div class="relative flex-1 max-w-xl">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="搜尋商品名稱、編號（如 T-001）或關鍵字..."
+            oninput="renderProducts()"
+            class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:bg-white transition" />
+        </div>
 
-      <div class="filter-bar">
-        <div class="result-summary" id="resultSummary">顯示 0 件商品</div>
-        <div class="filter-controls">
-          <label class="toggle-stock">
-            <input type="checkbox" id="inStockOnly" />
-            <span>僅顯示可下單現貨</span>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-amber-900 font-medium cursor-pointer select-none bg-amber-50 px-3 py-2 rounded-xl border border-amber-200">
+            <input id="coinPriceToggle" type="checkbox" onchange="renderProducts()" class="rounded text-orange-500 focus:ring-orange-400 w-4 h-4">
+            <span>🪙 銅板價 ($50 以下)</span>
           </label>
-          <select id="sortSelect" aria-label="排序方式">
-            <option value="default">預設排序（貨號）</option>
+
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+            <input id="onlyAvailableToggle" type="checkbox" onchange="renderProducts()" class="rounded text-orange-500 focus:ring-orange-400 w-4 h-4">
+            <span>僅看現貨 / 已標價</span>
+          </label>
+
+          <select id="sortSelect" onchange="renderProducts()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <option value="default">排序：預設順序</option>
             <option value="price-asc">價格：由低到高</option>
             <option value="price-desc">價格：由高到低</option>
-            <option value="stock-desc">庫存：由多到少</option>
+            <option value="id-asc">編號：由小到大</option>
           </select>
         </div>
       </div>
+
+      <!-- 分類膠囊 -->
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- 動態生成 -->
+      </div>
     </div>
   </section>
 
-  <!-- Product Grid -->
-  <main class="container main-content">
-    <div class="product-grid" id="productGrid"></div>
-    <div class="empty-state hidden" id="emptyState">
-      <div class="empty-icon">🧩</div>
-      <h3>找不到符合條件的教具</h3>
-      <p>試試看其他關鍵字，或切換回「全部教具」瀏覽完整清單。</p>
-      <button type="button" class="btn btn-primary" id="resetFiltersBtn">顯示全部商品</button>
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="statusBar" class="flex items-center justify-between mb-4 text-sm text-slate-500 hidden">
+      <span id="resultCount">共 0 件商品</span>
+      <span id="lastUpdated" class="text-xs"></span>
+    </div>
+
+    <!-- 載入中畫面 -->
+    <div id="loadingState" class="py-20 text-center">
+      <div class="inline-block w-10 h-10 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3"></div>
+      <p class="text-slate-600 font-medium">正在載入樂學歡樂賣小店的最新商品架...</p>
+    </div>
+
+    <!-- 錯誤畫面 -->
+    <div id="errorState" class="hidden max-w-2xl mx-auto my-8 bg-amber-50 border border-amber-200 rounded-2xl p-6 text-slate-700">
+      <div class="flex items-start gap-3">
+        <div class="text-2xl">⚠️</div>
+        <div class="flex-1 space-y-3">
+          <h2 id="errorTitle" class="font-bold text-lg text-amber-900">無法載入商品清單</h2>
+          <p id="errorMessage" class="text-sm leading-relaxed"></p>
+          <button onclick="loadCSV()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-xl transition">
+            重新嘗試載入
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 商品網格 -->
+    <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+      <!-- 動態生成 -->
+    </div>
+
+    <!-- 無搜尋結果 -->
+    <div id="emptyState" class="hidden py-16 text-center text-slate-500">
+      <p class="text-4xl mb-3">🔍</p>
+      <p class="font-semibold text-slate-700">找不到符合條件的商品</p>
+      <p class="text-sm mt-1">試試看清除搜尋關鍵字或取消篩選條件</p>
+      <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-800 rounded-xl text-sm font-semibold transition">
+        顯示全部商品
+      </button>
     </div>
   </main>
 
-  <!-- Notice Footer -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div class="footer-notice">
-        <h3>📦 購買與寄送說明</h3>
-        <ul id="shippingNoticeList"></ul>
-      </div>
-      <div class="footer-meta">
-        <p id="footerBrand"></p>
-        <p class="footer-tip">提示：點選商品卡片可放大檢視多張細節實拍圖。</p>
-      </div>
-    </div>
+  <!-- 頁尾 -->
+  <footer class="bg-white border-t border-slate-200 py-7 text-center text-xs text-slate-500 space-y-2">
+    <p class="font-bold text-sm text-slate-800">樂學歡樂賣小店</p>
+    <p class="text-slate-500">希望大家可以用銅板價買回喜歡的商品</p>
+    <p class="pt-1">
+      訂購與商品詢問請洽：
+      <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="text-[#06C755] font-bold hover:underline">
+        樂學歡樂賣小店 LINE 官方帳號
+      </a>
+    </p>
   </footer>
 
-  <!-- Mobile Floating Cart Bar -->
-  <div class="mobile-cart-bar hidden" id="mobileCartBar">
-    <div class="mobile-cart-info">
-      <span id="mobileCartCount">已選 0 件</span>
-      <strong id="mobileCartTotal">NT$0</strong>
-    </div>
-    <button type="button" class="btn btn-primary" id="mobileOpenCartBtn">查看購物車並下單</button>
-  </div>
-
-  <!-- Product Detail Modal -->
-  <div class="modal-backdrop hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card">
-      <button type="button" class="modal-close" id="closeModalBtn" aria-label="關閉視窗">✕</button>
-      <div class="modal-body">
-        <div class="modal-gallery">
-          <div class="modal-main-img-wrap">
-            <img id="modalMainImg" src="" alt="" />
-            <span class="modal-sku-tag" id="modalSkuTag"></span>
-          </div>
-          <div class="modal-thumbs" id="modalThumbs"></div>
-        </div>
-        <div class="modal-info">
-          <span class="category-pill" id="modalCategory"></span>
-          <h2 id="modalTitle"></h2>
-          <div class="modal-price-row">
-            <span class="modal-price" id="modalPrice"></span>
-            <span class="modal-stock" id="modalStock"></span>
-          </div>
-          <p class="modal-note" id="modalNote"></p>
-          <div class="modal-meta-box">
-            <div><span>貨號：</span><strong id="modalSku"></strong></div>
-            <div><span>狀況：</span><strong>實物整理拍攝（原圖呈現）</strong></div>
-          </div>
-          <div class="modal-actions" id="modalActions"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Slide-over Cart Drawer -->
-  <div class="drawer-backdrop hidden" id="cartDrawer" role="dialog" aria-modal="true" aria-label="購物車">
-    <div class="drawer-panel">
-      <div class="drawer-header">
-        <h2>🛒 購物車清單</h2>
-        <button type="button" class="icon-btn" id="closeCartBtn" aria-label="關閉購物車">✕</button>
-      </div>
-
-      <div class="drawer-content" id="cartItemsContainer"></div>
-
-      <div class="drawer-footer" id="cartFooter">
-        <div class="checkout-options">
-          <div class="form-row">
-            <label for="buyerName">您的稱呼（選填）</label>
-            <input type="text" id="buyerName" placeholder="例如：王小明" />
-          </div>
-          <div class="form-row">
-            <label for="shippingMethod">希望寄送方式</label>
-            <select id="shippingMethod">
-              <option value="7-11 賣貨便">7-11 賣貨便</option>
-              <option value="全家 好賣+">全家 好賣+</option>
-              <option value="郵局寄送">郵局寄送</option>
-              <option value="面交自取">面交自取</option>
-            </select>
-          </div>
-          <div class="form-row">
-            <label for="buyerNote">備註（選填）</label>
-            <input type="text" id="buyerNote" placeholder="例如：想同時詢問貨號 090 價格" />
+  <!-- 商品詳情 Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeDetailModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="grid grid-cols-1 sm:grid-cols-2">
+        <div class="bg-slate-100 aspect-square sm:aspect-auto flex items-center justify-center relative overflow-hidden">
+          <img id="modalImg" src="" alt="" class="w-full h-full object-contain max-h-80 sm:max-h-96 p-2 hidden">
+          <div id="modalNoImg" class="text-slate-400 flex flex-col items-center justify-center p-8">
+            <svg class="w-16 h-16 mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-xs">尚無商品圖片</span>
           </div>
         </div>
-
-        <div class="cart-summary">
-          <div class="summary-row">
-            <span>商品總數</span>
-            <strong id="cartTotalQty">0 件</strong>
+        <div class="p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="modalCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700"></span>
+              <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <p id="modalId" class="text-xs text-slate-400 font-mono mb-1"></p>
+            <h3 id="modalTitle" class="text-xl font-bold text-slate-800 leading-snug"></h3>
+            <p id="modalPrice" class="text-2xl font-extrabold text-orange-600 mt-3"></p>
+            <div class="mt-3 flex flex-wrap gap-2 text-xs">
+              <span id="modalStock" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600"></span>
+              <span id="modalStatus" class="px-2.5 py-1 rounded-lg"></span>
+            </div>
+            <div id="modalNoteBox" class="mt-4 pt-3 border-t border-slate-100 hidden">
+              <p class="text-xs font-semibold text-slate-500 mb-1">商品備註</p>
+              <p id="modalNote" class="text-sm text-slate-600 whitespace-pre-line"></p>
+            </div>
           </div>
-          <div class="summary-row total">
-            <span>訂單總金額（不含運）</span>
-            <strong id="cartTotalPrice">NT$0</strong>
-          </div>
-        </div>
 
-        <div class="order-preview-wrap">
-          <div class="order-preview-header">
-            <span>訂單明細預覽</span>
-            <button type="button" class="text-btn" id="clearCartBtn">清空購物車</button>
+          <div class="pt-2">
+            <button id="modalAddBtn"
+              class="w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2">
+            </button>
           </div>
-          <textarea id="orderPreviewText" readonly rows="5"></textarea>
-        </div>
-
-        <div class="checkout-buttons">
-          <button type="button" class="btn btn-primary btn-block" id="copyOrderBtn">📋 一鍵複製訂單明細</button>
-          <a href="#" target="_blank" rel="noopener" class="btn btn-line btn-block" id="lineOrderBtn">💬 複製並前往 LINE 下單</a>
-          <a href="#" target="_blank" rel="noopener" class="btn btn-outline btn-block hidden" id="formOrderBtn">📝 前往表單填寫下單</a>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <!-- 右側購物車抽屜 -->
+  <div id="cartOverlay" class="fixed inset-0 z-40 bg-slate-900/50 hidden transition-opacity" onclick="toggleCart(false)"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <h2 class="text-lg font-bold text-slate-800">購物車清單</h2>
+        <span id="cartDrawerCount" class="text-xs bg-orange-50 text-orange-700 font-bold px-2 py-0.5 rounded-full">0 件</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 transition">清空</button>
+        <button onclick="toggleCart(false)" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
 
-  <script src="config.js"></script>
-  <script src="data/products.js"></script>
-  <script src="app.js"></script>
+    <!-- 購物車商品列表 -->
+    <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-3">
+      <!-- 動態生成 -->
+    </div>
+
+    <!-- 訂購資訊與結帳按鈕 -->
+    <div class="border-t border-slate-200 p-5 bg-slate-50 space-y-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="buyerName" type="text" placeholder="訂購人姓名 *"
+          class="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400">
+        <input id="buyerPhone" type="tel" placeholder="聯絡電話"
+          class="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400">
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <select id="deliveryMethod"
+          class="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400">
+          <option value="面交取貨">取貨：面交取貨</option>
+          <option value="7-11 賣貨便">取貨：7-11 賣貨便</option>
+          <option value="全家好賣+">取貨：全家好賣+</option>
+          <option value="宅配寄送">取貨：宅配寄送</option>
+        </select>
+        <input id="buyerNote" type="text" placeholder="備註（選填）"
+          class="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400">
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+        <div>
+          <p class="text-xs text-slate-500">預估總金額</p>
+          <p id="cartTotalNote" class="text-[11px] text-amber-600 hidden">※ 含未標價品項，實際金額以確認為準</p>
+        </div>
+        <p id="cartTotal" class="text-2xl font-extrabold text-orange-600">NT$ 0</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="copyOrder()"
+          class="py-3 px-4 bg-white border border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+          </svg>
+          複製訂單
+        </button>
+        <button onclick="sendLineOrder()"
+          class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          前往 LINE 下單
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+  </div>
+
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSoMWf9NVVhgN4X8EKocJQY8w7kWrBjnXn-DOYmExz6ARwRglKOs1cBYED3bNYuoptPiE3B2BoDQn8t/pub?gid=1&single=true&output=csv";
+    const LINE_OA_URL = "https://lin.ee/v7rBInL";
+    const STORE_NAME = "樂學歡樂賣小店";
+
+    let allProducts = [];
+    let selectedCategory = "全部商品";
+    let cart = JSON.parse(localStorage.getItem("lexue_fun_shop_cart") || "[]");
+
+    function parsePrice(val) {
+      if (val === undefined || val === null) return null;
+      const cleaned = String(val).replace(/[^0-9.]/g, "");
+      if (!cleaned) return null;
+      const num = parseFloat(cleaned);
+      return isNaN(num) || num <= 0 ? null : num;
+    }
+
+    function parseStock(val) {
+      if (val === undefined || val === null || String(val).trim() === "") return 1;
+      const num = parseInt(String(val).replace(/[^0-9-]/g, ""), 10);
+      return isNaN(num) ? 0 : Math.max(0, num);
+    }
+
+    function cleanImageUrl(url) {
+      if (!url) return "";
+      const trimmed = String(url).trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : "";
+    }
+
+    function loadCSV() {
+      const loadingEl = document.getElementById("loadingState");
+      const errorEl = document.getElementById("errorState");
+      const gridEl = document.getElementById("productGrid");
+      const statusBar = document.getElementById("statusBar");
+
+      loadingEl.classList.remove("hidden");
+      errorEl.classList.add("hidden");
+      gridEl.innerHTML = "";
+      statusBar.classList.add("hidden");
+
+      const cacheBuster = (CSV_URL.includes("?") ? "&" : "?") + "_t=" + Date.now();
+
+      Papa.parse(CSV_URL + cacheBuster, {
+        download: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          loadingEl.classList.add("hidden");
+          const rows = results.data || [];
+
+          let headerIdx = -1;
+          for (let i = 0; i < Math.min(rows.length, 15); i++) {
+            const rowText = rows[i].map(c => String(c || "").trim());
+            if (rowText.some(c => c.includes("教具名稱") || c.includes("商品名稱") || c === "品名")) {
+              headerIdx = i;
+              break;
+            }
+          }
+
+          if (headerIdx === -1) {
+            showError("找不到商品欄位", "CSV 檔案格式與預期不符，請確認 Google 試算表「教具庫存總表」仍維持「發布到網路」狀態。");
+            return;
+          }
+
+          const headers = rows[headerIdx].map(h => String(h || "").trim());
+          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+          const idxId = findCol(["編號", "貨號", "ID"]);
+          const idxCat = findCol(["教具類別", "類別", "分類"]);
+          const idxName = findCol(["教具名稱", "商品名稱", "品名"]);
+          const idxPrice = findCol(["單價", "價格", "售價"]);
+          const idxStock = findCol(["庫存數量", "庫存", "數量"]);
+          const idxStatus = findCol(["狀態"]);
+          const idxNote = findCol(["備註", "說明"]);
+          const idxImg = findCol(["圖片網址", "圖片", "照片"]);
+
+          const parsed = [];
+          for (let i = headerIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const name = idxName >= 0 ? String(r[idxName] || "").trim() : "";
+            const id = idxId >= 0 ? String(r[idxId] || "").trim() : `ITEM-${i}`;
+            const cat = idxCat >= 0 ? String(r[idxCat] || "").trim() : "未分類";
+
+            if (!name || id === "合計" || cat.includes("共 7 大類別") || name === "合計") continue;
+
+            const price = idxPrice >= 0 ? parsePrice(r[idxPrice]) : null;
+            const stock = idxStock >= 0 ? parseStock(r[idxStock]) : 1;
+            const status = idxStatus >= 0 ? (String(r[idxStatus] || "").trim() || "正常") : "正常";
+            const note = idxNote >= 0 ? String(r[idxNote] || "").trim() : "";
+            const img = idxImg >= 0 ? cleanImageUrl(r[idxImg]) : "";
+
+            parsed.push({
+              uid: `${id}_${i}`,
+              id: id || `#${parsed.length + 1}`,
+              category: cat || "未分類",
+              name,
+              price,
+              stock,
+              status,
+              note,
+              img
+            });
+          }
+
+          if (parsed.length === 0) {
+            showError("目前尚無上架商品", "已連線至試算表，但尚未讀取到商品資料列。");
+            return;
+          }
+
+          allProducts = parsed;
+          document.getElementById("lastUpdated").textContent =
+            "最後同步：" + new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+          statusBar.classList.remove("hidden");
+
+          renderCategories();
+          renderProducts();
+          renderCart();
+        },
+        error: function() {
+          loadingEl.classList.add("hidden");
+          showError("無法連線至商品清單", "請檢查網路連線，或稍後點擊下方按鈕重新載入。");
+        }
+      });
+    }
+
+    function showError(title, msg) {
+      document.getElementById("errorTitle").textContent = title;
+      document.getElementById("errorMessage").textContent = msg;
+      document.getElementById("errorState").classList.remove("hidden");
+    }
+
+    function renderCategories() {
+      const counts = {};
+      allProducts.forEach(p => {
+        counts[p.category] = (counts[p.category] || 0) + 1;
+      });
+      const categories = ["全部商品", ...Object.keys(counts)];
+      const container = document.getElementById("categoryTabs");
+
+      container.innerHTML = categories.map(cat => {
+        const isActive = selectedCategory === cat;
+        const count = cat === "全部商品" ? allProducts.length : counts[cat];
+        return `
+          <button onclick="selectCategory('${cat.replace(/'/g, "\\'")}')"
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-sm font-semibold transition border ${
+              isActive
+                ? "bg-orange-500 text-white border-orange-500 shadow-xs"
+                : "bg-white text-slate-600 border-slate-200 hover:border-orange-400 hover:text-orange-600"
+            }">
+            ${cat} <span class="text-xs opacity-80 ml-0.5">(${count})</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function resetFilters() {
+      selectedCategory = "全部商品";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("coinPriceToggle").checked = false;
+      document.getElementById("onlyAvailableToggle").checked = false;
+      document.getElementById("sortSelect").value = "default";
+      renderCategories();
+      renderProducts();
+    }
+
+    function isPurchasable(p) {
+      return p.stock > 0 && p.status !== "報廢" && p.status !== "借出中";
+    }
+
+    function renderProducts() {
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const onlyCoin = document.getElementById("coinPriceToggle").checked;
+      const onlyAvailable = document.getElementById("onlyAvailableToggle").checked;
+      const sortBy = document.getElementById("sortSelect").value;
+
+      let list = allProducts.filter(p => {
+        if (selectedCategory !== "全部商品" && p.category !== selectedCategory) return false;
+        if (onlyCoin && (p.price === null || p.price > 50)) return false;
+        if (onlyAvailable && (!isPurchasable(p) || p.price === null)) return false;
+        if (keyword) {
+          const hay = `${p.id} ${p.name} ${p.category} ${p.note}`.toLowerCase();
+          if (!hay.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === "id-asc") {
+        list.sort((a, b) => a.id.localeCompare(b.id, "zh-Hant", { numeric: true }));
+      } else if (sortBy === "price-asc") {
+        list.sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
+      } else if (sortBy === "price-desc") {
+        list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+      }
+
+      document.getElementById("resultCount").textContent = `顯示 ${list.length} 件商品（共 ${allProducts.length} 件）`;
+
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyState");
+
+      if (list.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map(p => {
+        const canBuy = isPurchasable(p);
+        const inCart = cart.find(c => c.uid === p.uid);
+        const isCoinDeal = p.price !== null && p.price <= 50;
+
+        const priceHtml = p.price !== null
+          ? `<span class="text-lg font-extrabold text-orange-600">NT$ ${p.price.toLocaleString()}</span>`
+          : `<span class="text-sm font-semibold text-amber-600">私訊詢價</span>`;
+
+        const topRightBadge = p.status !== "正常"
+          ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm">${escapeHtml(p.status)}</span>`
+          : (isCoinDeal
+              ? `<span class="absolute top-2.5 right-2.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 shadow-sm">銅板價</span>`
+              : "");
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-md hover:border-orange-200 transition flex flex-col group">
+            <div onclick="openDetailModal('${p.uid}')" class="relative aspect-square bg-slate-100 overflow-hidden cursor-pointer flex items-center justify-center">
+              ${p.img
+                ? `<img src="${p.img}" alt="${escapeHtml(p.name)}" loading="lazy"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                   <div style="display:none" class="w-full h-full flex-col items-center justify-center text-slate-300 p-4">
+                     <svg class="w-12 h-12 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                     <span class="text-[11px]">圖片載入失敗</span>
+                   </div>`
+                : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-300 p-4">
+                     <svg class="w-12 h-12 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                     <span class="text-[11px]">尚無圖片</span>
+                   </div>`
+              }
+              <span class="absolute top-2.5 left-2.5 text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white/90 text-slate-600 shadow-2xs">
+                ${escapeHtml(p.id)}
+              </span>
+              ${topRightBadge}
+            </div>
+
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+              <div>
+                <p class="text-[11px] font-semibold text-orange-600 mb-1 truncate">${escapeHtml(p.category)}</p>
+                <h3 onclick="openDetailModal('${p.uid}')" class="font-bold text-slate-800 text-sm sm:text-[15px] leading-snug line-clamp-2 cursor-pointer hover:text-orange-600 transition">
+                  ${escapeHtml(p.name)}
+                </h3>
+              </div>
+
+              <div class="space-y-2.5 pt-1">
+                <div class="flex items-baseline justify-between gap-2">
+                  ${priceHtml}
+                  <span class="text-xs text-slate-400 shrink-0">庫存 ${p.stock}</span>
+                </div>
+
+                ${canBuy
+                  ? `<button onclick="addToCart('${p.uid}')"
+                       class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${
+                         inCart
+                           ? "bg-orange-50 text-orange-700 border border-orange-300 hover:bg-orange-100"
+                           : "bg-slate-900 text-white hover:bg-orange-500"
+                       }">
+                       ${inCart ? `已選購 (${inCart.qty})・再加 1 件` : "加入購物車"}
+                     </button>`
+                  : `<button disabled class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-400 cursor-not-allowed">
+                       暫無現貨
+                     </button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openDetailModal(uid) {
+      const p = allProducts.find(item => item.uid === uid);
+      if (!p) return;
+
+      const modal = document.getElementById("detailModal");
+      const imgEl = document.getElementById("modalImg");
+      const noImgEl = document.getElementById("modalNoImg");
+
+      if (p.img) {
+        imgEl.src = p.img;
+        imgEl.alt = p.name;
+        imgEl.classList.remove("hidden");
+        noImgEl.classList.add("hidden");
+        imgEl.onerror = () => {
+          imgEl.classList.add("hidden");
+          noImgEl.classList.remove("hidden");
+        };
+      } else {
+        imgEl.classList.add("hidden");
+        noImgEl.classList.remove("hidden");
+      }
+
+      document.getElementById("modalCategory").textContent = p.category;
+      document.getElementById("modalId").textContent = `商品編號：${p.id}`;
+      document.getElementById("modalTitle").textContent = p.name;
+      document.getElementById("modalPrice").textContent = p.price !== null ? `NT$ ${p.price.toLocaleString()}` : "私訊詢價";
+      document.getElementById("modalStock").textContent = `目前庫存：${p.stock} 件`;
+
+      const statusEl = document.getElementById("modalStatus");
+      statusEl.textContent = `狀態：${p.status}`;
+      statusEl.className = p.status === "正常"
+        ? "px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold"
+        : "px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold";
+
+      const noteBox = document.getElementById("modalNoteBox");
+      if (p.note) {
+        document.getElementById("modalNote").textContent = p.note;
+        noteBox.classList.remove("hidden");
+      } else {
+        noteBox.classList.add("hidden");
+      }
+
+      const addBtn = document.getElementById("modalAddBtn");
+      if (isPurchasable(p)) {
+        addBtn.disabled = false;
+        addBtn.className = "w-full py-3 rounded-xl font-bold text-sm bg-orange-500 hover:bg-orange-600 text-white transition flex items-center justify-center gap-2";
+        addBtn.textContent = "加入購物車";
+        addBtn.onclick = () => {
+          addToCart(p.uid);
+          closeDetailModal();
+        };
+      } else {
+        addBtn.disabled = true;
+        addBtn.className = "w-full py-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-400 cursor-not-allowed";
+        addBtn.textContent = "目前暫無現貨";
+        addBtn.onclick = null;
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById("detailModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveCart() {
+      localStorage.setItem("lexue_fun_shop_cart", JSON.stringify(cart));
+    }
+
+    function addToCart(uid) {
+      const product = allProducts.find(p => p.uid === uid);
+      if (!product || !isPurchasable(product)) return;
+
+      const existing = cart.find(c => c.uid === uid);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showToast(`「${product.name}」已達目前庫存上限 (${product.stock} 件)`);
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        cart.push({
+          uid: product.uid,
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          img: product.img,
+          maxStock: product.stock,
+          qty: 1
+        });
+      }
+
+      saveCart();
+      renderCart();
+      renderProducts();
+      showToast(`已加入「${product.name}」`);
+    }
+
+    function updateCartQty(uid, delta) {
+      const idx = cart.findIndex(c => c.uid === uid);
+      if (idx === -1) return;
+      const item = cart[idx];
+      const liveProduct = allProducts.find(p => p.uid === uid);
+      const maxStock = liveProduct ? liveProduct.stock : item.maxStock;
+
+      const nextQty = item.qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (nextQty > maxStock) {
+        showToast(`最多僅剩 ${maxStock} 件庫存`);
+        return;
+      } else {
+        item.qty = nextQty;
+      }
+
+      saveCart();
+      renderCart();
+      renderProducts();
+    }
+
+    function clearCart() {
+      if (cart.length === 0) return;
+      cart = [];
+      saveCart();
+      renderCart();
+      renderProducts();
+      showToast("已清空購物車");
+    }
+
+    function renderCart() {
+      const totalCount = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById("cartBadge").textContent = totalCount;
+      document.getElementById("cartDrawerCount").textContent = `${totalCount} 件`;
+
+      const container = document.getElementById("cartItems");
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 py-16">
+            <svg class="w-14 h-14 mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            <p class="text-sm font-semibold text-slate-500">購物車目前是空的</p>
+            <p class="text-xs mt-1">快來用銅板價挑選喜歡的商品吧！</p>
+          </div>
+        `;
+        document.getElementById("cartTotal").textContent = "NT$ 0";
+        document.getElementById("cartTotalNote").classList.add("hidden");
+        return;
+      }
+
+      let totalAmount = 0;
+      let hasUnpriced = false;
+
+      container.innerHTML = cart.map(item => {
+        if (item.price !== null) {
+          totalAmount += item.price * item.qty;
+        } else {
+          hasUnpriced = true;
+        }
+        const subText = item.price !== null
+          ? `NT$ ${(item.price * item.qty).toLocaleString()}`
+          : "私訊詢價";
+
+        return `
+          <div class="flex gap-3 p-3 bg-white border border-slate-200 rounded-xl">
+            <div class="w-16 h-16 rounded-lg bg-slate-100 shrink-0 overflow-hidden flex items-center justify-center">
+              ${item.img
+                ? `<img src="${item.img}" class="w-full h-full object-cover" onerror="this.style.display='none'">`
+                : `<span class="text-xs text-slate-400">無圖</span>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] font-mono text-slate-400">${escapeHtml(item.id)}</p>
+              <p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.name)}</p>
+              <div class="flex items-center justify-between mt-2">
+                <span class="text-sm font-extrabold text-orange-600">${subText}</span>
+                <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg p-0.5">
+                  <button onclick="updateCartQty('${item.uid}', -1)" class="w-6 h-6 rounded-md bg-white text-slate-700 hover:bg-slate-200 font-bold text-sm leading-none">-</button>
+                  <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
+                  <button onclick="updateCartQty('${item.uid}', 1)" class="w-6 h-6 rounded-md bg-white text-slate-700 hover:bg-slate-200 font-bold text-sm leading-none">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("cartTotal").textContent = `NT$ ${totalAmount.toLocaleString()}`;
+      document.getElementById("cartTotalNote").classList.toggle("hidden", !hasUnpriced);
+    }
+
+    function toggleCart(open) {
+      const overlay = document.getElementById("cartOverlay");
+      const drawer = document.getElementById("cartDrawer");
+      if (open) {
+        overlay.classList.remove("hidden");
+        drawer.classList.remove("translate-x-full");
+      } else {
+        overlay.classList.add("hidden");
+        drawer.classList.add("translate-x-full");
+      }
+    }
+
+    function buildOrderText() {
+      if (cart.length === 0) {
+        showToast("購物車還是空的喔！");
+        return null;
+      }
+      const name = document.getElementById("buyerName").value.trim() || "（未填寫）";
+      const phone = document.getElementById("buyerPhone").value.trim() || "（未填寫）";
+      const delivery = document.getElementById("deliveryMethod").value;
+      const note = document.getElementById("buyerNote").value.trim();
+
+      let total = 0;
+      let hasUnpriced = false;
+      const lines = cart.map((item, idx) => {
+        if (item.price !== null) {
+          total += item.price * item.qty;
+          return `${idx + 1}. [${item.id}] ${item.name} × ${item.qty}（NT$ ${(item.price * item.qty).toLocaleString()}）`;
+        } else {
+          hasUnpriced = true;
+          return `${idx + 1}. [${item.id}] ${item.name} × ${item.qty}（私訊詢價）`;
+        }
+      });
+
+      let text = `【${STORE_NAME} 訂購單】\n`;
+      text += `訂購人：${name}\n`;
+      text += `聯絡電話：${phone}\n`;
+      text += `取貨方式：${delivery}\n`;
+      if (note) text += `備註：${note}\n`;
+      text += `------------------\n`;
+      text += lines.join("\n") + `\n`;
+      text += `------------------\n`;
+      text += `預估總金額：NT$ ${total.toLocaleString()}` + (hasUnpriced ? "（另含私訊詢價品項）" : "");
+      return text;
+    }
+
+    function copyOrder() {
+      const text = buildOrderText();
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("訂單明細已複製！可直接貼上到官方 LINE");
+      }).catch(() => {
+        prompt("請複製以下訂單內容：", text);
+      });
+    }
+
+    function sendLineOrder() {
+      const text = buildOrderText();
+      if (!text) return;
+      const openLineOA = () => {
+        window.open(LINE_OA_URL, "_blank", "noopener,noreferrer");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("已自動複製訂單！進入樂學歡樂賣小店 LINE 後直接貼上傳送即可");
+          setTimeout(openLineOA, 350);
+        }).catch(() => {
+          showToast("正在開啟官方 LINE，請先複製訂單明細");
+          openLineOA();
+        });
+      } else {
+        openLineOA();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2600);
+    }
+
+    loadCSV();
+  </script>
 </body>
 </html>
