@@ -326,7 +326,7 @@
         <p class="pt-1">
           訂購與商品詢問請洽：
           <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="text-[#06C755] font-bold hover:underline">
-            樂學歡樂賣 LINE 官方帳號
+            樂學歡樂賣 LINE 官方帳號 (@661lxdyd)
           </a>
         </p>
       </footer>
@@ -641,6 +641,8 @@
   <script>
     // ==================== 基本與收款設定 ====================
     const LINE_OA_URL = "https://lin.ee/v7rBInL";
+    // 方案一：已綁定樂學歡樂賣 LINE 官方帳號 ID，手機結帳開啟 LINE 時會自動把整筆訂單預填到對話輸入框
+    const LINE_OA_ID = "@661lxdyd";
     const STORE_NAME = "樂學歡樂賣";
 
     const BANK_INFO = {
@@ -719,7 +721,7 @@
       return isNaN(num) ? 0 : Math.max(0, num);
     }
 
-    // 擷取 Google 雲端硬碟檔案 ID（支援 /file/d/、/file/u/0/d/、open?id=、uc?id=、thumbnail?id=、lh3 等各種格式）
+    // 擷取 Google 雲端硬碟檔案 ID
     function extractGoogleDriveId(url) {
       if (!url) return "";
       const patterns = [
@@ -737,7 +739,6 @@
     function cleanImageUrl(rawVal) {
       if (!rawVal) return "";
       let trimmed = String(rawVal).trim();
-      // 若試算表內含 =IMAGE("https://...") 公式字串，自動萃取出網址
       const formulaMatch = trimmed.match(/https?:\/\/[^"'\s)]+/i);
       if (formulaMatch) {
         trimmed = formulaMatch[0];
@@ -746,13 +747,12 @@
 
       const driveId = extractGoogleDriveId(trimmed);
       if (driveId) {
-        // 優先使用 Google Drive 官方高畫質縮圖端點，相容性最佳
         return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`;
       }
       return trimmed;
     }
 
-    // 圖片載入失敗時自動嘗試備用 Google Drive 端點，全部失敗才顯示預設佔位圖
+    // 圖片載入失敗時自動嘗試備用 Google Drive 端點
     function handleProductImgError(imgEl, isModal = false) {
       const src = imgEl.getAttribute("src") || "";
       const driveId = extractGoogleDriveId(src);
@@ -804,7 +804,6 @@
             let headerIdx = -1;
             let bestScore = 0;
 
-            // 以多欄位關鍵字計分找出真正的欄位標題列，避免誤判第 1 列的表格大標題
             const headerKeywords = ["編號", "貨號", "ID", "類別", "分類", "名稱", "品名", "單價", "價格", "售價", "庫存", "數量", "狀態", "備註", "圖片", "照片", "圖檔"];
             for (let i = 0; i < Math.min(rows.length, 15); i++) {
               const rowText = rows[i].map(c => String(c || "").trim());
@@ -851,7 +850,6 @@
               const status = idxStatus >= 0 ? (String(r[idxStatus] || "").trim() || "正常") : "正常";
               const note = idxNote >= 0 ? String(r[idxNote] || "").trim() : "";
 
-              // 優先從圖片欄位讀取，若未找到則自動掃描該列其他欄位是否含有圖片連結
               let img = idxImg >= 0 ? cleanImageUrl(r[idxImg]) : "";
               if (!img) {
                 for (let cIdx = 0; cIdx < r.length; cIdx++) {
@@ -1011,7 +1009,6 @@
       const isAllActive = selectedZone === "all" && selectedCategory === "全部分類";
 
       if (compactMode) {
-        // 桌機側邊欄收合時的精簡圖示模式
         let html = `
           <button onclick="selectZone('all')" title="全部商品 (${totalAllCount})"
             class="w-full flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-bold transition ${
@@ -1043,7 +1040,6 @@
         return html;
       }
 
-      // 完整展開的三層式階層樹狀選單：主標籤(全部) -> 次標籤(各區) -> 次次標籤(區內細分類)
       let html = `
         <!-- 第一層主標籤：全部 -->
         <div>
@@ -1075,7 +1071,6 @@
         const isZoneMainActive = isZoneSelected && selectedCategory === "全部分類";
         const isExpanded = Boolean(expandedZones[zone.key]);
 
-        // 統計該區內的次次標籤（細分類）
         const subCatCounts = {};
         zoneProducts.forEach(p => {
           subCatCounts[p.category] = (subCatCounts[p.category] || 0) + 1;
@@ -1268,7 +1263,6 @@
       const pendingEl = document.getElementById("pendingZoneState");
       const statusBar = document.getElementById("statusBar");
 
-      // 若選中的專區尚未上傳 CSV
       if (selectedZone !== "all") {
         const currentZoneObj = ZONES.find(z => z.key === selectedZone);
         if (currentZoneObj && !currentZoneObj.csvUrl) {
@@ -1776,7 +1770,7 @@
       modal.classList.remove("flex");
     }
 
-    // ==================== 剪貼簿複製與 LINE 訂單產生 ====================
+    // ==================== 剪貼簿複製與 LINE 訂單產生（方案一 oaMessage 預填） ====================
     function copyTextToClipboard(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
@@ -1860,6 +1854,15 @@
       return text;
     }
 
+    function buildLineOrderUrl(orderText) {
+      const rawId = String(LINE_OA_ID || "").trim();
+      if (!rawId) return LINE_OA_URL;
+      const normalizedId = rawId.startsWith("@") ? rawId : `@${rawId}`;
+      const encodedId = encodeURIComponent(normalizedId);
+      const encodedText = encodeURIComponent(orderText);
+      return `https://line.me/R/oaMessage/${encodedId}/?${encodedText}`;
+    }
+
     function copyCheckoutOrder() {
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
@@ -1873,13 +1876,18 @@
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
 
-      const msg = currentCheckoutMode === "transfer"
-        ? "已複製訂單與轉帳後五碼！請於官方 LINE 貼上傳送完成對帳"
-        : "已複製訂單明細！請於官方 LINE 貼上傳送確認取貨";
+      const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
+      const targetUrl = buildLineOrderUrl(text);
+
+      const msg = hasOaId
+        ? "正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！"
+        : (currentCheckoutMode === "transfer"
+            ? "已複製訂單與轉帳後五碼！請於官方 LINE 貼上傳送完成對帳"
+            : "已複製訂單明細！請於官方 LINE 貼上傳送確認取貨");
 
       copyTextToClipboard(text, msg);
       setTimeout(() => {
-        window.open(LINE_OA_URL, "_blank", "noopener,noreferrer");
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
       }, 400);
     }
 
