@@ -1904,7 +1904,15 @@
       return text;
     }
 
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+
     function buildLineOrderUrl(orderText) {
+      // 電腦版瀏覽器開啟 line.me/R/oaMessage 會跳出下載桌面版提示，故電腦版統一跳轉原本的官方 LINE 網址（訂單已自動複製）
+      if (!isMobileDevice()) {
+        return LINE_OA_URL;
+      }
       const rawId = String(LINE_OA_ID || "").trim();
       if (!rawId) return LINE_OA_URL;
       const normalizedId = rawId.startsWith("@") ? rawId : `@${rawId}`;
@@ -1959,14 +1967,15 @@
         }
       }
 
-      // 方案一備援：一般瀏覽器或尚未填入 LIFF_ID 時，開啟 @661lxdyd 預填訂單對話框
+      // 方案一備援：手機版自動預填對話框；電腦版直接跳轉原本的官方 LINE 網址並自動複製訂單
+      const isMobile = isMobileDevice();
       const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
       const targetUrl = buildLineOrderUrl(text);
-      const msg = hasOaId
+      const msg = (isMobile && hasOaId)
         ? "正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！"
         : (currentCheckoutMode === "transfer"
-            ? "已複製訂單與轉帳後五碼！請於官方 LINE 貼上傳送完成對帳"
-            : "已複製訂單明細！請於官方 LINE 貼上傳送確認取貨");
+            ? "已自動複製訂單與後五碼！請於官方 LINE 貼上傳送完成對帳"
+            : "已自動複製訂單明細！請於官方 LINE 貼上傳送確認取貨");
 
       showToast(msg);
       setTimeout(() => {
