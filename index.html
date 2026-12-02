@@ -485,7 +485,8 @@
         </button>
       </div>
 
-      <div class="p-6 space-y-5">
+      <!-- 結帳表單主畫面 -->
+      <div id="checkoutFormView" class="p-6 space-y-5">
         <!-- LIFF 快捷發送狀態提示（僅在官方 LINE 內開啟 LIFF 時顯示） -->
         <div id="liffDirectBadge" class="hidden bg-[#06C755]/10 border border-[#06C755]/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-900 font-semibold">
           <span>⚡</span>
@@ -643,6 +644,63 @@
           </button>
         </div>
       </div>
+
+      <!-- 電腦版送出後專屬確認畫面（避免直接跳轉至 QR Code 頁面造成客人困惑） -->
+      <div id="desktopOrderSuccessView" class="hidden p-6 space-y-5">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
+          <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center text-2xl mx-auto shadow-xs">
+            ✓
+          </div>
+          <h4 class="text-lg font-extrabold text-emerald-950">訂單已成功送出並自動登記！</h4>
+          <p class="text-xs font-mono font-bold text-emerald-800 bg-white/90 inline-block px-3 py-1 rounded-full border border-emerald-200">
+            訂單編號：<span id="desktopSuccessOrderId"></span>
+          </p>
+          <p class="text-xs text-emerald-800 leading-relaxed pt-1">
+            您的訂購資料已同步寫入「樂學歡樂賣」系統，同時也已為您<strong>自動複製好完整訂單明細</strong>。
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs sm:text-sm text-slate-700">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span>💬</span> 如何傳送明細給官方 LINE？（電腦版說明）
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            由於 LINE 官方帳號不支援電腦網頁版直接開啟聊天視窗，建議您使用<strong>手機 LINE</strong> 搜尋官方帳號 ID，並直接貼上剛剛複製好的訂單明細傳送給我們：
+          </p>
+          <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200">
+            <div>
+              <span class="text-[11px] text-slate-400 block">樂學歡樂賣官方 LINE ID</span>
+              <span class="font-mono font-extrabold text-base text-[#06C755]">@661lxdyd</span>
+            </div>
+            <button onclick="copyLineOaId()" class="px-3 py-1.5 bg-[#06C755]/10 hover:bg-[#06C755]/20 text-[#06C755] rounded-lg text-xs font-bold transition">
+              複製官方 ID
+            </button>
+          </div>
+          <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-slate-500">電腦有安裝 LINE 桌面版嗎？</span>
+            <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="text-orange-600 font-bold hover:underline">
+              點此開啟官方 LINE 連結 →
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyCheckoutOrder()"
+            class="py-3 px-4 bg-white border border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            再次複製訂單明細
+          </button>
+          <button onclick="finishDesktopOrder()"
+            class="py-3 px-4 bg-slate-900 hover:bg-orange-500 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            完成並清空購物車
+          </button>
+        </div>
+
+        <div class="text-center">
+          <button onclick="backToCheckoutForm()" class="text-xs text-slate-400 hover:text-slate-600 underline">
+            ← 返回檢視或修改取貨資訊
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -657,7 +715,7 @@
     const LINE_OA_ID = "@661lxdyd";
     // 方案三（LINE LIFF）：已綁定樂學歡樂賣專屬 LIFF ID
     const LIFF_ID = "2012935572-cSZlHSkz";
-    // Google 試算表自動收單 Webhook 網址（部署 Apps Script 後貼上 /exec 網址即可自動記帳）
+    // Google 試算表自動收單 Webhook 網址
     const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxGgB1rjLXSurCUkrH9uCD6Q6WihdR7rgvwac07dn0k511_oy2awdI8MDC2YVL6-Bwg/exec";
     const STORE_NAME = "樂學歡樂賣";
 
@@ -701,8 +759,8 @@
 
     // ==================== 應用程式狀態 ====================
     let allProducts = [];
-    let zoneStatus = {}; // { [zoneKey]: { loaded: boolean, error: string|null, count: number } }
-    let selectedZone = "all"; // 'all' | 'teaching' | 'daily' | 'women' | 'other'
+    let zoneStatus = {};
+    let selectedZone = "all";
     let selectedCategory = "全部分類";
     let expandedZones = {
       teaching: true,
@@ -712,7 +770,7 @@
     };
     let isDesktopSidebarCollapsed = false;
     let cart = [];
-    let currentCheckoutMode = "transfer"; // 'cod' | 'transfer'
+    let currentCheckoutMode = "transfer";
     let currentCheckoutTotal = 0;
     let currentOrderId = "";
     let syncedOrderIds = new Set();
@@ -737,7 +795,6 @@
         isLiffReady = true;
         isInLineClient = liff.isInClient();
 
-        // 若客人在 LINE 內開啟且已登入，自動帶入 LINE 顯示名稱至訂購人欄位（若尚未填寫）
         if (liff.isLoggedIn()) {
           try {
             const profile = await liff.getProfile();
@@ -749,7 +806,7 @@
               }
             }
           } catch (profileErr) {
-            // 若未勾選 profile 權限則靜默略過
+            // 略過未授權 profile
           }
         }
       } catch (err) {
@@ -772,7 +829,6 @@
       return isNaN(num) ? 0 : Math.max(0, num);
     }
 
-    // 擷取 Google 雲端硬碟檔案 ID
     function extractGoogleDriveId(url) {
       if (!url) return "";
       const patterns = [
@@ -803,7 +859,6 @@
       return trimmed;
     }
 
-    // 圖片載入失敗時自動嘗試備用 Google Drive 端點
     function handleProductImgError(imgEl, isModal = false) {
       const src = imgEl.getAttribute("src") || "";
       const driveId = extractGoogleDriveId(src);
@@ -1822,11 +1877,13 @@
 
       document.getElementById("checkoutSummaryList").innerHTML = summaryHtml;
 
-      // 若在 LINE LIFF 環境內開啟，顯示快捷發送提示橫幅
       const liffBadge = document.getElementById("liffDirectBadge");
       if (liffBadge) {
         liffBadge.classList.toggle("hidden", !(isLiffReady && isInLineClient));
       }
+
+      document.getElementById("checkoutFormView").classList.remove("hidden");
+      document.getElementById("desktopOrderSuccessView").classList.add("hidden");
 
       switchCheckoutMode(mode || "transfer");
 
@@ -1916,6 +1973,25 @@
       copyTextToClipboard(String(currentCheckoutTotal), "已複製金額：" + currentCheckoutTotal);
     }
 
+    function copyLineOaId() {
+      copyTextToClipboard(LINE_OA_ID, "已複製官方 LINE ID：" + LINE_OA_ID);
+    }
+
+    function backToCheckoutForm() {
+      document.getElementById("desktopOrderSuccessView").classList.add("hidden");
+      document.getElementById("checkoutFormView").classList.remove("hidden");
+      switchCheckoutMode(currentCheckoutMode);
+    }
+
+    function finishDesktopOrder() {
+      cart = [];
+      saveCart();
+      renderCart();
+      renderProducts();
+      closeCheckoutModal();
+      showToast("感謝您的訂購！期待與您取貨見面 🎉");
+    }
+
     function buildStructuredOrderPayload(mode) {
       if (cart.length === 0) return null;
 
@@ -1935,8 +2011,9 @@
 
       const structuredItems = cart.map((item) => {
         totalQty += item.qty;
-        const subtotal = item.price !== null ? item.price * item.qty : null;
-        if (subtotal !== null) {
+        let subtotal = null;
+        if (item.price !== null) {
+          subtotal = item.price * item.qty;
           total += subtotal;
         } else {
           hasUnpriced = true;
@@ -1980,8 +2057,8 @@
       const webhookUrl = String(GAS_WEBHOOK_URL || "").trim();
       if (!webhookUrl || !payload) return;
       if (syncedOrderIds.has(payload.orderId)) return;
-
       syncedOrderIds.add(payload.orderId);
+
       try {
         fetch(webhookUrl, {
           method: "POST",
@@ -1991,10 +2068,10 @@
           },
           body: JSON.stringify(payload)
         }).catch((err) => {
-          console.warn("試算表背景同步未完成：", err);
+          console.warn("試算表背景寫入提示：", err);
         });
       } catch (e) {
-        console.warn("試算表背景同步異常：", e);
+        console.warn("試算表連線異常：", e);
       }
     }
 
@@ -2061,7 +2138,6 @@
     }
 
     function buildLineOrderUrl(orderText) {
-      // 電腦版瀏覽器開啟 line.me/R/oaMessage 會跳出下載桌面版提示，故電腦版統一跳轉原本的官方 LINE 網址（訂單已自動複製）
       if (!isMobileDevice()) {
         return LINE_OA_URL;
       }
@@ -2086,7 +2162,7 @@
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
 
-      // 同步寫入 Google 試算表（若已設定 GAS_WEBHOOK_URL）
+      // 同步寫入 Google 試算表
       const payload = buildStructuredOrderPayload(currentCheckoutMode);
       syncOrderToGoogleSheet(payload);
 
@@ -2123,20 +2199,25 @@
         }
       }
 
-      // 方案一備援：手機版自動預填對話框；電腦版直接跳轉原本的官方 LINE 網址並自動複製訂單
+      // 方案一備援：手機版自動預填對話框；電腦版顯示專屬訂單完成與引導畫面（避免直接跳轉 QR Code 頁）
       const isMobile = isMobileDevice();
       const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
-      const targetUrl = buildLineOrderUrl(text);
-      const msg = (isMobile && hasOaId)
-        ? "正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！"
-        : (currentCheckoutMode === "transfer"
-            ? "已自動複製訂單與後五碼！請於官方 LINE 貼上傳送完成對帳"
-            : "已自動複製訂單明細！請於官方 LINE 貼上傳送確認取貨");
 
-      showToast(msg);
-      setTimeout(() => {
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
-      }, 400);
+      if (isMobile && hasOaId) {
+        const targetUrl = buildLineOrderUrl(text);
+        showToast("正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！");
+        setTimeout(() => {
+          window.open(targetUrl, "_blank", "noopener,noreferrer");
+        }, 400);
+      } else {
+        document.getElementById("checkoutFormView").classList.add("hidden");
+        document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+        document.getElementById("checkoutHeaderIcon").textContent = "🎉";
+        document.getElementById("checkoutModalTitle").textContent = "訂單已成功送出";
+        document.getElementById("checkoutModalSubtitle").textContent = "資料已同步寫入試算表，並已為您複製訂單明細";
+        document.getElementById("desktopSuccessOrderId").textContent = payload ? payload.orderId : currentOrderId;
+        showToast("✅ 訂單已成功送出並自動複製明細！");
+      }
     }
 
     // ==================== 安全跳脫與提示工具 ====================
