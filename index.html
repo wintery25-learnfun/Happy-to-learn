@@ -605,12 +605,16 @@
         </div>
 
         <!-- 訂單明細摘要 -->
-        <div class="border border-slate-200 rounded-2xl p-4 space-y-2">
-          <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-slate-700">訂單明細摘要</span>
-            <span id="checkoutBuyerInfo" class="text-slate-500"></span>
+        <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-800">📋 訂單明細摘要</span>
+              <span id="checkoutItemCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700"></span>
+            </div>
+            <span id="checkoutBuyerInfo" class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/80"></span>
           </div>
-          <div id="checkoutSummaryList" class="text-xs text-slate-600 space-y-1.5 max-h-36 overflow-y-auto pt-1 border-t border-slate-100">
+          <div id="checkoutBuyerNoteRow" class="hidden text-xs text-slate-600 bg-amber-50/80 border border-amber-200/70 rounded-xl px-3 py-2"></div>
+          <div id="checkoutSummaryList" class="divide-y divide-slate-200/80 max-h-64 overflow-y-auto pr-1">
             <!-- 動態生成 -->
           </div>
         </div>
@@ -1735,34 +1739,69 @@
       if (!validateBuyerInfo()) return;
 
       let total = 0;
+      let totalQty = 0;
       let hasUnpriced = false;
       const summaryHtml = cart.map((item, idx) => {
-        const noteTag = item.userNote ? `<span class="text-orange-600 ml-1">（備註：${escapeHtml(item.userNote)}）</span>` : "";
+        totalQty += item.qty;
+        const noteBlock = item.userNote
+          ? `<div class="mt-1.5 inline-flex items-start gap-1 text-[11px] font-medium text-orange-700 bg-orange-50 border border-orange-200/80 px-2 py-0.5 rounded-md">
+               <span>📝</span>
+               <span>備註：${escapeHtml(item.userNote)}</span>
+             </div>`
+          : "";
+
+        let priceDetailHtml = "";
+        let subtotalHtml = "";
         if (item.price !== null) {
           total += item.price * item.qty;
-          return `<div class="flex justify-between gap-2">
-            <span class="truncate">${idx + 1}. [${escapeHtml(item.zoneName)}/${escapeHtml(item.id)}] ${escapeHtml(item.name)} × ${item.qty}${noteTag}</span>
-            <span class="font-semibold shrink-0">NT$ ${(item.price * item.qty).toLocaleString()}</span>
-          </div>`;
+          priceDetailHtml = `單價 NT$ ${item.price.toLocaleString()} × ${item.qty} 件`;
+          subtotalHtml = `<span class="text-sm font-extrabold text-orange-600 shrink-0">NT$ ${(item.price * item.qty).toLocaleString()}</span>`;
         } else {
           hasUnpriced = true;
-          return `<div class="flex justify-between gap-2">
-            <span class="truncate">${idx + 1}. [${escapeHtml(item.zoneName)}/${escapeHtml(item.id)}] ${escapeHtml(item.name)} × ${item.qty}${noteTag}</span>
-            <span class="text-amber-600 font-semibold shrink-0">私訊詢價</span>
-          </div>`;
+          priceDetailHtml = `數量：${item.qty} 件`;
+          subtotalHtml = `<span class="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md shrink-0">私訊詢價</span>`;
         }
+
+        return `
+          <div class="py-3 first:pt-1 last:pb-1 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">${idx + 1}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white shrink-0">${escapeHtml(item.zoneName)}</span>
+                <span class="text-[11px] font-mono text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 shrink-0">${escapeHtml(item.id)}</span>
+              </div>
+              ${subtotalHtml}
+            </div>
+            <p class="text-sm font-bold text-slate-800 leading-snug break-words">${escapeHtml(item.name)}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>${priceDetailHtml}</span>
+            </div>
+            ${noteBlock}
+          </div>
+        `;
       }).join("");
 
       currentCheckoutTotal = total;
       const buyerName = document.getElementById("buyerName").value.trim();
       const buyerPhone = document.getElementById("buyerPhone").value.trim();
+      const buyerNote = document.getElementById("buyerNote").value.trim();
 
       document.getElementById("checkoutAmount").textContent = `NT$ ${total.toLocaleString()}`;
       document.getElementById("checkoutUnpricedNote").classList.toggle("hidden", !hasUnpriced);
       document.getElementById("bankNameDisplay").textContent = BANK_INFO.bankName;
       document.getElementById("bankAccountDisplay").textContent = BANK_INFO.account;
       document.getElementById("bankHolderDisplay").textContent = BANK_INFO.holder;
-      document.getElementById("checkoutBuyerInfo").textContent = `${buyerName} / ${buyerPhone}`;
+      document.getElementById("checkoutItemCountBadge").textContent = `共 ${cart.length} 項 / ${totalQty} 件`;
+      document.getElementById("checkoutBuyerInfo").textContent = `${buyerName}｜${buyerPhone}`;
+
+      const buyerNoteRow = document.getElementById("checkoutBuyerNoteRow");
+      if (buyerNote) {
+        buyerNoteRow.textContent = `整筆備註：${buyerNote}`;
+        buyerNoteRow.classList.remove("hidden");
+      } else {
+        buyerNoteRow.classList.add("hidden");
+      }
+
       document.getElementById("checkoutSummaryList").innerHTML = summaryHtml;
 
       // 若在 LINE LIFF 環境內開啟，顯示快捷發送提示橫幅
@@ -1871,34 +1910,45 @@
       const pickupTime = timeRadio ? timeRadio.value : "星期一.三.四.五 13：30~18：00";
 
       let total = 0;
+      let totalQty = 0;
       let hasUnpriced = false;
       const lines = cart.map((item, idx) => {
-        const noteStr = item.userNote ? `（備註：${item.userNote}）` : "";
+        totalQty += item.qty;
+        const itemLines = [`${idx + 1}. 【${item.zoneName}｜${item.id}】${item.name}`];
         if (item.price !== null) {
-          total += item.price * item.qty;
-          return `${idx + 1}. [${item.zoneName} / ${item.id}] ${item.name} × ${item.qty}（NT$ ${(item.price * item.qty).toLocaleString()}）${noteStr}`;
+          const subtotal = item.price * item.qty;
+          total += subtotal;
+          itemLines.push(`   數量：${item.qty} 件（單價 NT$ ${item.price.toLocaleString()}）｜小計：NT$ ${subtotal.toLocaleString()}`);
         } else {
           hasUnpriced = true;
-          return `${idx + 1}. [${item.zoneName} / ${item.id}] ${item.name} × ${item.qty}（私訊詢價）${noteStr}`;
+          itemLines.push(`   數量：${item.qty} 件｜小計：私訊詢價`);
         }
+        if (item.userNote) {
+          itemLines.push(`   備註：${item.userNote}`);
+        }
+        return itemLines.join("\n");
       });
 
-      let text = `【${STORE_NAME} 訂購單】\n`;
+      let text = `【${STORE_NAME} 訂購單】\n\n`;
+      text += `■ 訂購資訊\n`;
       text += `訂購人：${name}\n`;
       text += `聯絡電話：${phone}\n`;
       text += `結帳方式：${mode === "transfer" ? "轉帳取貨" : "取貨付款"}\n`;
       text += `取貨地點：${pickupLocation}\n`;
       text += `取貨時間：${pickupTime}\n`;
       if (note) text += `整筆備註：${note}\n`;
-      text += `------------------\n`;
-      text += lines.join("\n") + `\n`;
-      text += `------------------\n`;
+
+      text += `\n■ 訂購明細（共 ${cart.length} 項 / ${totalQty} 件）\n`;
+      text += `━━━━━━━━━━━━━━\n`;
+      text += lines.join("\n\n") + `\n`;
+      text += `━━━━━━━━━━━━━━\n`;
       text += `預估總金額：NT$ ${total.toLocaleString()}` + (hasUnpriced ? "（另含私訊詢價品項）" : "");
 
       if (mode === "transfer") {
         const last5 = document.getElementById("transferLast5").value.trim();
-        text += `\n匯款銀行：${BANK_INFO.bankName} ${BANK_INFO.account}`;
-        text += last5 ? `\n轉帳帳號後五碼：${last5}` : `\n轉帳狀態：準備匯款 / 稍後補上後五碼`;
+        text += `\n\n■ 匯款資訊\n`;
+        text += `匯款銀行：${BANK_INFO.bankName} ${BANK_INFO.account}\n`;
+        text += last5 ? `轉帳帳號後五碼：${last5}` : `轉帳狀態：準備匯款 / 稍後補上後五碼`;
       }
 
       return text;
