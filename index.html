@@ -301,16 +301,115 @@
           </svg>
           複製訂單
         </button>
-        <button onclick="sendLineOrder()"
-          class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+        <button onclick="openCheckoutModal()"
+          class="py-3 px-4 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
-          前往 LINE 下單
+          直接結帳
         </button>
       </div>
     </div>
   </aside>
+
+  <!-- 結帳與轉帳畫面 Modal -->
+  <div id="checkoutModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeCheckoutModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">
+      <!-- 頂部標題 -->
+      <div class="sticky top-0 bg-white px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold">
+            $
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-800">結帳與匯款轉帳資訊</h3>
+            <p class="text-xs text-slate-500">請依下方帳號完成轉帳，並填寫後五碼回傳對帳</p>
+          </div>
+        </div>
+        <button onclick="closeCheckoutModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- 應付總金額卡片 -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-orange-200 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-orange-800">本次應付總金額</p>
+            <p id="checkoutAmount" class="text-3xl font-extrabold text-orange-600 mt-0.5">NT$ 0</p>
+            <p id="checkoutUnpricedNote" class="text-[11px] text-amber-700 mt-1 hidden">※ 含私訊詢價品項，請先確認最終金額後再匯款</p>
+          </div>
+          <button onclick="copyAmount()" class="px-3 py-1.5 bg-white hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition shrink-0">
+            複製金額
+          </button>
+        </div>
+
+        <!-- 銀行轉帳資訊 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <span>🏦</span> 銀行轉帳 / ATM 匯款帳號
+            </h4>
+            <span class="text-[11px] text-slate-400">支援網銀 / 行動銀行</span>
+          </div>
+
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+              <span class="text-slate-500 text-xs">銀行代碼 / 名稱</span>
+              <span id="bankNameDisplay" class="font-bold text-slate-800"></span>
+            </div>
+            <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 gap-2">
+              <div class="min-w-0">
+                <span class="text-slate-500 text-xs block">轉帳帳號</span>
+                <span id="bankAccountDisplay" class="font-mono font-extrabold text-base text-slate-900 tracking-wide"></span>
+              </div>
+              <button onclick="copyBankAccount()" class="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold transition shrink-0">
+                複製帳號
+              </button>
+            </div>
+            <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80">
+              <span class="text-slate-500 text-xs">戶名</span>
+              <span id="bankHolderDisplay" class="font-bold text-slate-800"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 訂單明細摺疊預覽 -->
+        <div class="border border-slate-200 rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold text-slate-600">訂單明細摘要</p>
+          <div id="checkoutSummaryList" class="text-xs text-slate-600 space-y-1 max-h-32 overflow-y-auto">
+            <!-- 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 填寫轉帳後五碼 -->
+        <div class="space-y-2">
+          <label for="transferLast5" class="block text-sm font-bold text-slate-700">
+            已完成轉帳？請填寫帳號後五碼（方便對帳）
+          </label>
+          <input id="transferLast5" type="text" maxlength="5" inputmode="numeric" placeholder="例如：12345（可先轉帳再填）"
+            class="w-full px-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 font-mono tracking-widest">
+        </div>
+
+        <!-- 完成結帳按鈕 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyCheckoutOrder()"
+            class="py-3 px-4 bg-white border border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            複製訂單與後五碼
+          </button>
+          <button onclick="confirmTransferToLine()"
+            class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+            </svg>
+            已轉帳・通知官方 LINE
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast 提示訊息 -->
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
@@ -320,6 +419,13 @@
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSoMWf9NVVhgN4X8EKocJQY8w7kWrBjnXn-DOYmExz6ARwRglKOs1cBYED3bNYuoptPiE3B2BoDQn8t/pub?gid=1&single=true&output=csv";
     const LINE_OA_URL = "https://lin.ee/v7rBInL";
     const STORE_NAME = "樂學歡樂賣小店";
+
+    // ★ 請在此修改為您的實際收款銀行資訊 ★
+    const BANK_INFO = {
+      bankName: "008 華南銀行",
+      account: "777-209-411020",
+      holder: "陳慧慈"
+    };
 
     let allProducts = [];
     let selectedCategory = "全部商品";
@@ -847,18 +953,100 @@
       });
     }
 
-    function sendLineOrder() {
-      const text = buildOrderText();
+    let currentCheckoutTotal = 0;
+
+    function openCheckoutModal() {
+      if (cart.length === 0) {
+        showToast("購物車還是空的喔！請先挑選商品");
+        return;
+      }
+
+      let total = 0;
+      let hasUnpriced = false;
+      const summaryHtml = cart.map((item, idx) => {
+        if (item.price !== null) {
+          total += item.price * item.qty;
+          return `<div class="flex justify-between gap-2">
+            <span class="truncate">${idx + 1}. [${escapeHtml(item.id)}] ${escapeHtml(item.name)} × ${item.qty}</span>
+            <span class="font-semibold shrink-0">NT$ ${(item.price * item.qty).toLocaleString()}</span>
+          </div>`;
+        } else {
+          hasUnpriced = true;
+          return `<div class="flex justify-between gap-2">
+            <span class="truncate">${idx + 1}. [${escapeHtml(item.id)}] ${escapeHtml(item.name)} × ${item.qty}</span>
+            <span class="text-amber-600 font-semibold shrink-0">私訊詢價</span>
+          </div>`;
+        }
+      }).join("");
+
+      currentCheckoutTotal = total;
+      document.getElementById("checkoutAmount").textContent = `NT$ ${total.toLocaleString()}`;
+      document.getElementById("checkoutUnpricedNote").classList.toggle("hidden", !hasUnpriced);
+      document.getElementById("bankNameDisplay").textContent = BANK_INFO.bankName;
+      document.getElementById("bankAccountDisplay").textContent = BANK_INFO.account;
+      document.getElementById("bankHolderDisplay").textContent = BANK_INFO.holder;
+      document.getElementById("checkoutSummaryList").innerHTML = summaryHtml;
+
+      toggleCart(false);
+      const modal = document.getElementById("checkoutModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeCheckoutModal() {
+      const modal = document.getElementById("checkoutModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function copyBankAccount() {
+      const cleanAcc = BANK_INFO.account.replace(/[^0-9]/g, "") || BANK_INFO.account;
+      navigator.clipboard.writeText(cleanAcc).then(() => {
+        showToast("已複製轉帳帳號：" + cleanAcc);
+      }).catch(() => {
+        prompt("請複製轉帳帳號：", cleanAcc);
+      });
+    }
+
+    function copyAmount() {
+      navigator.clipboard.writeText(String(currentCheckoutTotal)).then(() => {
+        showToast("已複製金額：" + currentCheckoutTotal);
+      }).catch(() => {
+        prompt("請複製金額：", String(currentCheckoutTotal));
+      });
+    }
+
+    function buildCheckoutText() {
+      const baseText = buildOrderText();
+      if (!baseText) return null;
+      const last5 = document.getElementById("transferLast5").value.trim();
+      let extra = `\n付款方式：銀行轉帳`;
+      extra += last5 ? `\n轉帳帳號後五碼：${last5}` : `\n轉帳狀態：準備匯款 / 稍後補上後五碼`;
+      return baseText + extra;
+    }
+
+    function copyCheckoutOrder() {
+      const text = buildCheckoutText();
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("已複製完整訂單與轉帳資訊！");
+      }).catch(() => {
+        prompt("請複製以下訂單內容：", text);
+      });
+    }
+
+    function confirmTransferToLine() {
+      const text = buildCheckoutText();
       if (!text) return;
       const openLineOA = () => {
         window.open(LINE_OA_URL, "_blank", "noopener,noreferrer");
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          showToast("已自動複製訂單！進入樂學歡樂賣小店 LINE 後直接貼上傳送即可");
-          setTimeout(openLineOA, 350);
+          showToast("已複製訂單與轉帳後五碼！請於官方 LINE 貼上傳送完成對帳");
+          setTimeout(openLineOA, 400);
         }).catch(() => {
-          showToast("正在開啟官方 LINE，請先複製訂單明細");
+          showToast("正在開啟官方 LINE，請貼上您的訂單與後五碼");
           openLineOA();
         });
       } else {
