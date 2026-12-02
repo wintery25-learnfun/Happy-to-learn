@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>樂學歡樂賣｜銅板價好物線上選購</title>
+  <!-- LINE LIFF SDK（方案三：支援在官方 LINE 內開啟時直接替客人自動發送訂單訊息） -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PapaParse 用於即時解析 Google 試算表 CSV -->
@@ -484,6 +486,12 @@
       </div>
 
       <div class="p-6 space-y-5">
+        <!-- LIFF 快捷發送狀態提示（僅在官方 LINE 內開啟 LIFF 時顯示） -->
+        <div id="liffDirectBadge" class="hidden bg-[#06C755]/10 border border-[#06C755]/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-900 font-semibold">
+          <span>⚡</span>
+          <span>已連線 LINE 快捷點單：按下綠色按鈕將直接把訂單發送至官方 LINE 聊天室！</span>
+        </div>
+
         <!-- 結帳方式快速切換列 -->
         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl text-xs font-bold">
           <button id="switchCodBtn" onclick="switchCheckoutMode('cod')"
@@ -623,7 +631,7 @@
             複製訂單與後五碼
           </button>
           <button id="lineOrderActionBtn" onclick="confirmOrderToLine()"
-            class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-60 text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
             <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
               <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
             </svg>
@@ -641,8 +649,10 @@
   <script>
     // ==================== 基本與收款設定 ====================
     const LINE_OA_URL = "https://lin.ee/v7rBInL";
-    // 方案一：已綁定樂學歡樂賣 LINE 官方帳號 ID，手機結帳開啟 LINE 時會自動把整筆訂單預填到對話輸入框
+    // 方案一備援：官方帳號 ID（若客人從一般瀏覽器開啟商店，將自動預填訂單到此官方帳號）
     const LINE_OA_ID = "@661lxdyd";
+    // ★ 方案三（LINE LIFF）：請在 LINE Developers 建立 LIFF App 後，將取得的 LIFF ID 貼入下方雙引號中 ★
+    const LIFF_ID = "2012935572-cSZlHSkz";
     const STORE_NAME = "樂學歡樂賣";
 
     const BANK_INFO = {
@@ -698,12 +708,41 @@
     let cart = [];
     let currentCheckoutMode = "transfer"; // 'cod' | 'transfer'
     let currentCheckoutTotal = 0;
+    let isLiffReady = false;
+    let isInLineClient = false;
 
     try {
       const savedCart = JSON.parse(localStorage.getItem("lexue_fun_shop_cart_v2") || "[]");
       if (Array.isArray(savedCart)) cart = savedCart;
     } catch (e) {
       cart = [];
+    }
+
+    // ==================== 方案三：LINE LIFF 初始化 ====================
+    async function initLiff() {
+      const rawLiffId = String(LIFF_ID || "").trim();
+      if (!rawLiffId || typeof liff === "undefined") return;
+
+      try {
+        await liff.init({ liffId: rawLiffId });
+        isLiffReady = true;
+        isInLineClient = liff.isInClient();
+
+        // 若客人在 LINE 內開啟且已登入，自動帶入 LINE 顯示名稱至訂購人欄位（若尚未填寫）
+        if (liff.isLoggedIn()) {
+          try {
+            const profile = await liff.getProfile();
+            const nameInput = document.getElementById("buyerName");
+            if (profile && profile.displayName && nameInput && !nameInput.value.trim()) {
+              nameInput.value = profile.displayName;
+            }
+          } catch (profileErr) {
+            // 若未勾選 profile 權限則靜默略過
+          }
+        }
+      } catch (err) {
+        console.warn("LIFF 初始化未完成，將自動使用預填連結備援模式：", err);
+      }
     }
 
     // ==================== 資料解析輔助函式 ====================
@@ -1726,6 +1765,12 @@
       document.getElementById("checkoutBuyerInfo").textContent = `${buyerName} / ${buyerPhone}`;
       document.getElementById("checkoutSummaryList").innerHTML = summaryHtml;
 
+      // 若在 LINE LIFF 環境內開啟，顯示快捷發送提示橫幅
+      const liffBadge = document.getElementById("liffDirectBadge");
+      if (liffBadge) {
+        liffBadge.classList.toggle("hidden", !(isLiffReady && isInLineClient));
+      }
+
       switchCheckoutMode(mode || "transfer");
 
       toggleCart(false);
@@ -1737,6 +1782,7 @@
     function switchCheckoutMode(mode) {
       currentCheckoutMode = mode;
       const isTransfer = mode === "transfer";
+      const isLiffDirect = isLiffReady && isInLineClient;
 
       const codBtn = document.getElementById("switchCodBtn");
       const transferBtn = document.getElementById("switchTransferBtn");
@@ -1748,7 +1794,9 @@
         document.getElementById("checkoutModalTitle").textContent = "轉帳取貨結帳資訊";
         document.getElementById("checkoutModalSubtitle").textContent = "請依下方帳號完成轉帳，並填寫後五碼回傳對帳";
         document.getElementById("copyOrderActionBtn").textContent = "複製訂單與後五碼";
-        document.getElementById("lineOrderActionText").textContent = "已轉帳・通知官方 LINE";
+        document.getElementById("lineOrderActionText").textContent = isLiffDirect
+          ? "已轉帳・一鍵發送訂單至 LINE"
+          : "已轉帳・通知官方 LINE";
       } else {
         codBtn.className = "py-2 rounded-lg transition bg-white text-orange-600 shadow-2xs";
         transferBtn.className = "py-2 rounded-lg transition text-slate-600 hover:text-slate-900";
@@ -1756,7 +1804,9 @@
         document.getElementById("checkoutModalTitle").textContent = "取貨付款訂單確認";
         document.getElementById("checkoutModalSubtitle").textContent = "請確認取貨地點與時間，並傳送訂單至官方 LINE";
         document.getElementById("copyOrderActionBtn").textContent = "複製訂單明細";
-        document.getElementById("lineOrderActionText").textContent = "確認訂單・通知官方 LINE";
+        document.getElementById("lineOrderActionText").textContent = isLiffDirect
+          ? "確認訂單・一鍵發送至 LINE"
+          : "確認訂單・通知官方 LINE";
       }
 
       document.getElementById("transferBankSection").classList.toggle("hidden", !isTransfer);
@@ -1770,11 +1820,11 @@
       modal.classList.remove("flex");
     }
 
-    // ==================== 剪貼簿複製與 LINE 訂單產生（方案一 oaMessage 預填） ====================
+    // ==================== 剪貼簿複製與 LINE 訂單產生（方案三 LIFF + 方案一備援） ====================
     function copyTextToClipboard(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          showToast(successMsg);
+          if (successMsg) showToast(successMsg);
         }).catch(() => {
           fallbackCopyText(text, successMsg);
         });
@@ -1794,9 +1844,9 @@
         textarea.select();
         document.execCommand("copy");
         document.body.removeChild(textarea);
-        showToast(successMsg);
+        if (successMsg) showToast(successMsg);
       } catch (e) {
-        showToast("複製失敗，請手動選取文字複製");
+        if (successMsg) showToast("複製失敗，請手動選取文字複製");
       }
     }
 
@@ -1872,20 +1922,53 @@
       copyTextToClipboard(text, msg);
     }
 
-    function confirmOrderToLine() {
+    async function confirmOrderToLine() {
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
 
+      // 靜默複製一份至剪貼簿作為雙重保險
+      copyTextToClipboard(text, "");
+
+      // 方案三：若於 LINE LIFF 視窗內開啟，直接以客人身分發送訂單至官方 LINE 1對1聊天室
+      if (isLiffReady && isInLineClient && typeof liff !== "undefined") {
+        const actionBtn = document.getElementById("lineOrderActionBtn");
+        const actionText = document.getElementById("lineOrderActionText");
+        const originalLabel = actionText.textContent;
+        actionBtn.disabled = true;
+        actionText.textContent = "正在發送訂單至官方 LINE...";
+
+        try {
+          await liff.sendMessages([
+            {
+              type: "text",
+              text: text
+            }
+          ]);
+          showToast("✅ 訂單已自動傳送至樂學歡樂賣官方 LINE！即將返回聊天室...");
+          closeCheckoutModal();
+          setTimeout(() => {
+            try {
+              liff.closeWindow();
+            } catch (e) {}
+          }, 1500);
+          return;
+        } catch (err) {
+          console.warn("LIFF sendMessages 失敗，自動切換為預填連結模式：", err);
+          actionBtn.disabled = false;
+          actionText.textContent = originalLabel;
+        }
+      }
+
+      // 方案一備援：一般瀏覽器或尚未填入 LIFF_ID 時，開啟 @661lxdyd 預填訂單對話框
       const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
       const targetUrl = buildLineOrderUrl(text);
-
       const msg = hasOaId
         ? "正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！"
         : (currentCheckoutMode === "transfer"
             ? "已複製訂單與轉帳後五碼！請於官方 LINE 貼上傳送完成對帳"
             : "已複製訂單明細！請於官方 LINE 貼上傳送確認取貨");
 
-      copyTextToClipboard(text, msg);
+      showToast(msg);
       setTimeout(() => {
         window.open(targetUrl, "_blank", "noopener,noreferrer");
       }, 400);
@@ -1912,6 +1995,7 @@
 
     let toastTimer;
     function showToast(msg) {
+      if (!msg) return;
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("opacity-0");
@@ -1921,6 +2005,7 @@
 
     // 頁面載入後初始化
     window.addEventListener("DOMContentLoaded", () => {
+      initLiff();
       renderZoneNavigation();
       renderCart();
       loadAllZones(false);
