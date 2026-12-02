@@ -508,24 +508,34 @@
             <p id="checkoutAmount" class="text-3xl font-extrabold text-orange-600 mt-0.5">NT$ 0</p>
             <p id="checkoutUnpricedNote" class="text-[11px] text-amber-700 mt-1 hidden">※ 含私訊詢價品項，實際金額以官方 LINE 確認為準</p>
           </div>
-          <button onclick="copyAmount()" class="px-3.5 py-2 bg-white hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition shrink-0 shadow-2xs">
+          <button onclick="copyAmount()" class="px-3 py-1.5 bg-white hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-semibold transition shrink-0">
             複製金額
           </button>
         </div>
 
-        <!-- 滿額贈送小禮物活動欄位（滿100/200/300階梯解鎖） -->
-        <div id="giftPromoCard" class="hidden bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-300 rounded-2xl p-4 space-y-2.5 transition shadow-2xs">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-base shadow-2xs shrink-0">🎁</span>
-              <div>
-                <h4 id="giftPromoTitle" class="text-sm font-extrabold text-rose-900">滿額贈送小禮物活動</h4>
-                <p id="giftPromoStatusText" class="text-xs text-rose-700 font-semibold mt-0.5">恭喜已達贈禮門檻！</p>
+        <!-- 滿額贈送小禮物活動欄位（依手機版與電腦版自動整齊排列） -->
+        <div id="giftPromoCard" class="bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-300 rounded-2xl p-4 space-y-3 transition shadow-2xs">
+          <!-- 上排：禮物圖示 + 完整寬度標題與說明文字（不與按鈕擠在同一列） -->
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-lg shadow-2xs shrink-0 mt-0.5">🎁</span>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <h4 id="giftPromoTitle" class="text-sm sm:text-base font-extrabold text-rose-900 leading-snug">滿 100 元贈送小禮物活動</h4>
+                <p id="giftPromoSubCount" class="hidden text-xs font-extrabold text-rose-600"></p>
               </div>
+              <p id="giftPromoStatusText" class="text-xs text-rose-700 font-semibold leading-relaxed">滿 100 元即可免費挑選小禮物喔！</p>
             </div>
-            <button id="claimGiftBtn" type="button" onclick="openGiftSelectionPage()"
-              class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white transition shrink-0 shadow-xs animate-pulse">
-              🎁 挑選小禮物並結帳 →
+          </div>
+
+          <!-- 下排：手機版上下並排／電腦版左右等寬整齊排列的操作按鈕 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+            <button id="claimGiftBtn" type="button" onclick="handleGiftPromoBtnClick()"
+              class="w-full py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center justify-center gap-1.5">
+              🎁 滿100元會有小禮物喔
+            </button>
+            <button type="button" onclick="continueShoppingFromCheckout()"
+              class="w-full py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-white hover:bg-orange-50 text-orange-600 border border-orange-300 transition flex items-center justify-center gap-1.5 shadow-2xs">
+              🛍️ 繼續挑選
             </button>
           </div>
         </div>
@@ -2310,22 +2320,51 @@
     function updateGiftPromoSection(totalAmount) {
       const card = document.getElementById("giftPromoCard");
       const titleEl = document.getElementById("giftPromoTitle");
+      const subCountEl = document.getElementById("giftPromoSubCount");
       const statusText = document.getElementById("giftPromoStatusText");
       const btn = document.getElementById("claimGiftBtn");
       if (!card || !titleEl || !statusText || !btn) return;
 
+      card.classList.remove("hidden");
       const tier = getGiftTierInfo(totalAmount);
       if (!tier.eligible) {
         isFreeGiftClaimed = false;
         selectedGiftCounts = {};
-        card.classList.add("hidden");
+        const diff = Math.max(0, FREE_GIFT_MIN_THRESHOLD - totalAmount);
+        titleEl.textContent = "滿 100 元贈送小禮物活動";
+        if (subCountEl) {
+          subCountEl.textContent = "";
+          subCountEl.classList.add("hidden");
+        }
+        statusText.textContent = `再加購 NT$ ${diff.toLocaleString()}，滿 100 元即可免費選小禮物！`;
+        btn.textContent = "🎁 滿100元會有小禮物喔";
+        btn.className = "w-full py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center justify-center gap-1.5";
         return;
       }
 
-      card.classList.remove("hidden");
-      titleEl.textContent = `滿 NT$ ${tier.tierThreshold} 贈送小禮物（任選 ${tier.maxSelect} 個）`;
-      statusText.textContent = `🎉 已解鎖「${tier.unlockedDesc}」，可任選 ${tier.maxSelect} 個小禮物！`;
+      titleEl.textContent = `滿 NT$ ${tier.tierThreshold} 贈送小禮物`;
+      if (subCountEl) {
+        subCountEl.textContent = `（任選 ${tier.maxSelect} 個小禮物）`;
+        subCountEl.classList.remove("hidden");
+      }
+      statusText.textContent = `🎉 已解鎖「${tier.unlockedDesc}」`;
       btn.textContent = `🎁 挑選 ${tier.maxSelect} 個小禮物並結帳 →`;
+      btn.className = "w-full py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white transition flex items-center justify-center gap-1.5 shadow-xs animate-pulse";
+    }
+
+    function handleGiftPromoBtnClick() {
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      if (!tier.eligible) {
+        const diff = Math.max(0, FREE_GIFT_MIN_THRESHOLD - currentCheckoutTotal);
+        showToast(`🎁 滿100元會有小禮物喔！目前還差 NT$ ${diff.toLocaleString()}，點「繼續挑選」就能加購～`);
+        return;
+      }
+      openGiftSelectionPage();
+    }
+
+    function continueShoppingFromCheckout() {
+      closeCheckoutModal();
+      showToast("已返回商品頁面，歡迎繼續挑選好物 🛍️");
     }
 
     function openGiftSelectionPage() {
@@ -2342,13 +2381,22 @@
         }
       });
 
+      const formView = document.getElementById("checkoutFormView");
+      const successView = document.getElementById("desktopOrderSuccessView");
+      const giftView = document.getElementById("giftSelectionView");
+
+      if (formView) formView.classList.add("hidden");
+      if (successView) successView.classList.add("hidden");
+      if (giftView) giftView.classList.remove("hidden");
+
       renderGiftOptionsGrid();
-      document.getElementById("checkoutFormView").classList.add("hidden");
-      document.getElementById("desktopOrderSuccessView").classList.add("hidden");
-      document.getElementById("giftSelectionView").classList.remove("hidden");
-      document.getElementById("checkoutHeaderIcon").textContent = "🎁";
-      document.getElementById("checkoutModalTitle").textContent = `滿 ${tier.tierThreshold} 元小禮物挑選區（任選 ${tier.maxSelect} 個）`;
-      document.getElementById("checkoutModalSubtitle").textContent = `目前已解鎖 ${tier.unlockedDesc}，任選 ${tier.maxSelect} 個後按下方按鈕立即結帳`;
+
+      const headerIcon = document.getElementById("checkoutHeaderIcon");
+      const modalTitle = document.getElementById("checkoutModalTitle");
+      const modalSubtitle = document.getElementById("checkoutModalSubtitle");
+      if (headerIcon) headerIcon.textContent = "🎁";
+      if (modalTitle) modalTitle.textContent = `滿 ${tier.tierThreshold} 元小禮物挑選區（任選 ${tier.maxSelect} 個）`;
+      if (modalSubtitle) modalSubtitle.textContent = `目前已解鎖 ${tier.unlockedDesc}，任選 ${tier.maxSelect} 個後按下方按鈕立即結帳`;
 
       const badge = document.getElementById("giftSelectionTierBadge");
       if (badge) badge.textContent = `🎉 滿 ${tier.tierThreshold} 元・任選 ${tier.maxSelect} 個`;
