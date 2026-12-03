@@ -3296,12 +3296,16 @@
     }
 
     function finishDesktopOrder() {
+      if (window.pendingMobileOrderPayload) {
+        syncOrderToGoogleSheet(window.pendingMobileOrderPayload);
+        window.pendingMobileOrderPayload = null;
+      }
       cart = [];
       saveCart();
       renderCart();
       renderProducts();
       closeCheckoutModal();
-      showToast("感謝您的訂購！庫存已同步更新 🎉");
+      showToast("感謝您的訂購！訂單與庫存已同步更新 🎉");
     }
 
     function buildStructuredOrderPayload(mode) {
@@ -3501,10 +3505,9 @@
       if (!text) return;
 
       const payload = buildStructuredOrderPayload(currentCheckoutMode);
-      syncOrderToGoogleSheet(payload);
-
       copyTextToClipboard(text, "");
 
+      // 情況 1：在官方 LINE 內開啟（LIFF 模式）→ 必須等 liff.sendMessages 確定送出成功，才寫入後台與扣庫存
       if (isLiffReady && isInLineClient && typeof liff !== "undefined") {
         const actionBtn = document.getElementById("lineOrderActionBtn");
         const actionText = document.getElementById("lineOrderActionText");
@@ -3519,11 +3522,14 @@
               text: text
             }
           ]);
+          // 確定 LINE 訊息已成功發出，才寫入試算表並更新庫存
+          syncOrderToGoogleSheet(payload);
+
           cart = [];
           saveCart();
           renderCart();
           renderProducts();
-          showToast("✅ 訂單已自動傳送並更新庫存！即將返回聊天室...");
+          showToast("✅ 訂單已成功送出至官方 LINE 並更新庫存！");
           closeCheckoutModal();
           setTimeout(() => {
             try {
@@ -3532,26 +3538,36 @@
           }, 1500);
           return;
         } catch (err) {
-          console.warn("LIFF sendMessages 失敗，自動切換為預填連結模式：", err);
+          console.warn("LIFF sendMessages 未送出或失敗：", err);
           actionBtn.disabled = false;
           actionText.textContent = originalLabel;
+          showToast("⚠️ 訊息尚未送出，訂單未成立（庫存未扣減）");
+          return;
         }
       }
 
       const isMobile = isMobileDevice();
       const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
 
+      // 情況 2：手機／平板外部瀏覽器（Safari / Chrome）→ 先開啟 LINE 帶入文字，不先寫入後台！
       if (isMobile && hasOaId) {
         const targetUrl = buildLineOrderUrl(text);
-        cart = [];
-        saveCart();
-        renderCart();
-        renderProducts();
-        showToast("正在開啟官方 LINE 並自動帶入訂單明細，請直接按送出即可！");
+        window.pendingMobileOrderPayload = payload;
+
+        document.getElementById("checkoutFormView").classList.add("hidden");
+        document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+        document.getElementById("checkoutHeaderIcon").textContent = "💬";
+        document.getElementById("checkoutModalTitle").textContent = "請在 LINE 按下「送出」完成訂購";
+        document.getElementById("checkoutModalSubtitle").textContent = "傳送訂單訊息後，系統將自動寫入訂單並更新庫存";
+        document.getElementById("desktopSuccessOrderId").textContent = payload ? payload.orderId : currentOrderId;
+
+        showToast("正在開啟官方 LINE，請務必按下「送出」才算完成訂購！");
         setTimeout(() => {
-          window.open(targetUrl, "_blank", "noopener,noreferrer");
+          window.location.href = targetUrl;
         }, 400);
       } else {
+        // 情況 3：電腦版 → 直接寫入試算表並更新庫存
+        syncOrderToGoogleSheet(payload);
         document.getElementById("checkoutFormView").classList.add("hidden");
         document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
         document.getElementById("checkoutHeaderIcon").textContent = "🎉";
