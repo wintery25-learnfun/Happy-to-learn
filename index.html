@@ -75,7 +75,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
+<body class="min-h-screen flex flex-col overflow-x-hidden pb-20 lg:pb-0">
 
   <!-- ==================== 頂部導覽列 + 頁首公告列 ==================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-xs">
@@ -455,7 +455,7 @@
     </div>
   </div>
 
-  <!-- ==================== 購物車側邊懸浮展開小標籤（僅在購物車側邊收起時顯示，與「收起」鍵完全互斥分離） ==================== -->
+  <!-- ==================== 桌機版購物車側邊懸浮展開小標籤（僅桌機側邊收起時顯示） ==================== -->
   <button id="cartSideMiniTab" type="button" onclick="toggleCart(true)"
     class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white pl-2.5 pr-3 py-3.5 rounded-l-2xl shadow-xl border-y border-l border-orange-300 flex-col items-center gap-1.5 transition"
     title="展開購物車繼續結帳">
@@ -465,6 +465,41 @@
     <span class="text-xs font-extrabold [writing-mode:vertical-rl] tracking-widest">購物車</span>
     <span id="cartSideMiniBadge" class="bg-amber-300 text-slate-900 text-[11px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[22px] text-center">0</span>
   </button>
+
+  <!-- ==================== 手機／平板專屬底部浮動購物車快捷條（隨捲動常駐畫面下方，免往上滑即可直接結帳） ==================== -->
+  <div id="mobileFloatingCartBar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-amber-200 shadow-[0_-6px_24px_rgba(15,23,42,0.1)] px-3.5 sm:px-5 py-2.5 transition-all duration-200">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <!-- 左側：購物車數量徽章與預估總金額 -->
+      <button type="button" onclick="toggleCart(true)" class="flex items-center gap-2.5 min-w-0 text-left group">
+        <div class="relative w-11 h-11 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0 group-active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span id="mobileFloatingCartCount"
+            class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[11px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[20px] text-center shadow-2xs">
+            0
+          </span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[11px] font-semibold text-slate-500">預估金額</span>
+            <span id="mobileFloatingCartTotal" class="text-base sm:text-lg font-extrabold text-orange-600 truncate">NT$ 0</span>
+          </div>
+          <p id="mobileFloatingCartSub" class="text-[11px] text-slate-500 truncate">購物車目前是空的，快去挑選好物吧！</p>
+        </div>
+      </button>
+
+      <!-- 右側：一鍵打開購物車結帳鈕 -->
+      <button type="button" onclick="toggleCart(true)"
+        class="px-4 sm:px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 shrink-0">
+        <span id="mobileFloatingCartBtnText">查看購物車</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
 
   <!-- ==================== 右側跨區合併購物車抽屜（含側邊收合鍵 + 上下捲動鈕 + 訂購資訊收合鈕） ==================== -->
   <div id="cartOverlay" class="fixed inset-0 z-40 bg-slate-900/45 hidden transition-opacity" onclick="collapseCartToSide()"></div>
@@ -888,27 +923,27 @@
         </div>
       </div>
 
-      <!-- 電腦版送出後專屬確認畫面 -->
+      <!-- 電腦版／手機版送出後專屬確認畫面 -->
       <div id="desktopOrderSuccessView" class="hidden p-5 sm:p-6 space-y-5">
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
           <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center text-2xl mx-auto shadow-xs">
             ✓
           </div>
-          <h4 class="text-lg font-extrabold text-emerald-950">訂單已成功送出並自動更新庫存！</h4>
+          <h4 class="text-lg font-extrabold text-emerald-950">訂單已送出並已自動清空購物車！</h4>
           <p class="text-xs font-mono font-bold text-emerald-800 bg-white/90 inline-block px-3 py-1 rounded-full border border-emerald-200">
             訂單編號：<span id="desktopSuccessOrderId"></span>
           </p>
           <p class="text-xs text-emerald-800 leading-relaxed pt-1">
-            您的訂購資料已同步寫入「樂學歡樂賣」系統並自動扣減商品庫存，同時已為您<strong>複製好完整訂單明細</strong>。
+            您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。
           </p>
         </div>
 
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs sm:text-sm text-slate-700">
           <p class="font-bold text-slate-800 flex items-center gap-1.5">
-            <span>💬</span> 如何傳送明細給官方 LINE？（電腦版說明）
+            <span>💬</span> 如何傳送明細給官方 LINE？
           </p>
           <p class="text-xs text-slate-600 leading-relaxed">
-            由於 LINE 官方帳號不支援電腦網頁版直接開啟聊天視窗，建議您使用<strong>手機 LINE</strong> 搜尋官方帳號 ID，並直接貼上剛剛複製好的訂單明細傳送給我們：
+            若未自動跳轉，您也可以開啟 <strong>LINE</strong> 搜尋官方帳號 ID，並直接貼上剛剛複製好的訂單明細傳送給我們：
           </p>
           <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200">
             <div>
@@ -920,7 +955,7 @@
             </button>
           </div>
           <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="text-slate-500">電腦有安裝 LINE 桌面版嗎？</span>
+            <span class="text-slate-500">手動開啟官方 LINE 聊天室：</span>
             <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="text-orange-600 font-bold hover:underline">
               點此開啟官方 LINE 連結 →
             </a>
@@ -934,13 +969,7 @@
           </button>
           <button onclick="finishDesktopOrder()"
             class="py-3 px-4 bg-slate-900 hover:bg-orange-500 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
-            完成並清空購物車
-          </button>
-        </div>
-
-        <div class="text-center">
-          <button onclick="backToCheckoutForm()" class="text-xs text-slate-400 hover:text-slate-600 underline">
-            ← 返回檢視或修改取貨資訊
+            完成並開始下一筆訂購
           </button>
         </div>
       </div>
@@ -948,7 +977,7 @@
   </div>
 
   <!-- Toast 提示訊息 -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
   </div>
 
   <script>
@@ -966,7 +995,7 @@
       holder: "陳慧慈"
     };
 
-    // ==================== 四大商品專區設定（舊 CSV 網址已全部清空，統一由 GAS 讀取） ====================
+    // ==================== 四大商品專區設定 ====================
     const ZONES = [
       {
         key: "teaching",
@@ -1133,6 +1162,57 @@
       try {
         localStorage.setItem("lexue_fun_shop_cart_v1", JSON.stringify(cart));
       } catch (e) {}
+    }
+
+    // ==================== 統一清空購物車與所有訂購人表單資料（讓下一筆重新來過） ====================
+    function resetOrderAndCartState() {
+      window.pendingMobileOrderPayload = null;
+      cart = [];
+      try {
+        localStorage.removeItem("lexue_fun_shop_cart_v1");
+      } catch (e) {
+        saveCart();
+      }
+
+      // 清空訂購人輸入框
+      const buyerNameEl = document.getElementById("buyerName");
+      const buyerPhoneEl = document.getElementById("buyerPhone");
+      const buyerNoteEl = document.getElementById("buyerNote");
+      const transferLast5El = document.getElementById("transferLast5");
+
+      if (buyerNameEl) {
+        buyerNameEl.value = "";
+        buyerNameEl.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+      }
+      if (buyerPhoneEl) {
+        buyerPhoneEl.value = "";
+        buyerPhoneEl.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+      }
+      if (buyerNoteEl) buyerNoteEl.value = "";
+      if (transferLast5El) transferLast5El.value = "";
+
+      document.getElementById("buyerValidationMsg")?.classList.add("hidden");
+
+      // 重設取貨地點與取貨時間為第一個預設選項
+      const firstLocationRadio = document.querySelector('input[name="pickupLocation"]');
+      if (firstLocationRadio) firstLocationRadio.checked = true;
+      const firstTimeRadio = document.querySelector('input[name="pickupTime"]');
+      if (firstTimeRadio) firstTimeRadio.checked = true;
+
+      // 重設小禮物與訂單暫存變數
+      isFreeGiftClaimed = false;
+      selectedGiftCounts = {};
+      currentCheckoutTotal = 0;
+      currentOrderId = "";
+
+      // 若訂購人區塊處於收合狀態，同步更新預覽提示字
+      const miniPreview = document.getElementById("cartBuyerMiniPreview");
+      if (miniPreview && isCartBuyerCollapsed) {
+        miniPreview.textContent = "(尚未填寫)";
+      }
+
+      renderCart(true);
+      renderProducts();
     }
 
     // ==================== 價格區間關鍵標籤切換 ====================
@@ -1405,7 +1485,7 @@
       return changed;
     }
 
-    // 附帶逾時保護的純淨 fetch 工具（不帶自訂標頭，避免觸發 CORS 預檢阻擋）
+    // 附帶逾時保護的純淨 fetch 工具
     async function fetchWithTimeout(url, timeoutMs = 15000) {
       const controller = new AbortController();
       const timerId = setTimeout(() => controller.abort(), timeoutMs);
@@ -1423,7 +1503,7 @@
       }
     }
 
-    // JSONP 備援讀取器（當瀏覽器阻擋 GAS 跨網域 CORS 時自動啟用）
+    // JSONP 備援讀取器
     function fetchJsonpFallback(url, timeoutMs = 15000) {
       return new Promise((resolve, reject) => {
         const callbackName = `__lexue_jsonp_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
@@ -1477,7 +1557,6 @@
             data = await res.json();
           }
         } catch (fetchErr) {
-          // 若一般 fetch 因 CORS 或網路環境失敗，自動嘗試 JSONP 通道
           try {
             data = await fetchJsonpFallback(webhookUrl, timeoutMs);
           } catch (jsonpErr) {
@@ -1745,7 +1824,6 @@
       return /售完|已售|缺貨|下架|保留|無庫存|售出/.test(s);
     }
 
-    // 讀取單一專區 CSV（含網址防快取參數與備援網址）
     async function fetchSingleZoneCsv(zone, timeoutMs = 15000) {
       if (!zone.csvUrl) {
         zoneStatus[zone.key] = { state: "pending", count: 0, error: "" };
@@ -1778,7 +1856,7 @@
       }
     }
 
-    // ==================== 載入與同步各專區商品資料（並行雙通道，互不阻擋） ====================
+    // ==================== 載入與同步各專區商品資料 ====================
     async function loadAllZones(isManual = false) {
       const loadingEl = document.getElementById("loadingState");
       const errorEl = document.getElementById("errorState");
@@ -1794,7 +1872,6 @@
           liveGasZoneKeys.clear();
         }
 
-        // GAS 即時通道與 CSV 通道同時並行發起，任一先完成即刻更新畫面
         const gasPromise = syncLiveCatalogFromGAS(true, 15000).then(ok => {
           if (ok && allProducts.length > 0) {
             if (loadingEl) loadingEl.classList.add("hidden");
@@ -1821,7 +1898,6 @@
 
         const [gasSuccess] = await Promise.all([gasPromise, Promise.all(csvTasks)]);
 
-        // 若 GAS 成功，再確保即時庫存覆蓋為最新值
         if (gasSuccess) {
           await syncLiveCatalogFromGAS(true, 12000);
         }
@@ -1831,7 +1907,6 @@
 
         const loadedCount = Object.values(zoneStatus).filter(s => s.state === "loaded").length;
         if (loadedCount === 0 && allProducts.length === 0) {
-          // 首次載入若遇網路瞬斷，自動靜默重試一次
           if (!autoRetryAttempted && !isManual) {
             autoRetryAttempted = true;
             setTimeout(() => loadAllZones(false), 2500);
@@ -2145,7 +2220,6 @@
       }
     }
 
-    // 分類標籤：一行顯示 5~6 個（md:grid-cols-5 xl:grid-cols-6），不做左右滾動，工整自動換行
     function renderCategoryTabs() {
       const container = document.getElementById("categoryTabs");
       if (!container) return;
@@ -2446,7 +2520,7 @@
       modal.classList.remove("flex");
     }
 
-    // ==================== 購物車增刪改、側邊收合與渲染 ====================
+    // ==================== 購物車增刪改、側邊收合、手機底部浮動購物車與渲染 ====================
     let cartSideTabTimer = null;
 
     function toggleCart(open) {
@@ -2454,6 +2528,7 @@
       const drawer = document.getElementById("cartDrawer");
       const miniTab = document.getElementById("cartSideMiniTab");
       const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
 
       clearTimeout(cartSideTabTimer);
 
@@ -2462,6 +2537,9 @@
         if (miniTab) {
           miniTab.classList.add("hidden");
           miniTab.classList.remove("flex");
+        }
+        if (mobileFloatingBar) {
+          mobileFloatingBar.classList.add("translate-y-full", "opacity-0", "pointer-events-none");
         }
         if (edgeCollapseBtn) {
           edgeCollapseBtn.classList.remove("hidden");
@@ -2480,6 +2558,9 @@
           edgeCollapseBtn.classList.add("hidden");
           edgeCollapseBtn.classList.remove("flex");
         }
+        if (mobileFloatingBar) {
+          mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+        }
         drawer.classList.add("translate-x-full");
         setTimeout(() => overlay.classList.add("hidden"), 250);
       }
@@ -2490,6 +2571,7 @@
       const drawer = document.getElementById("cartDrawer");
       const miniTab = document.getElementById("cartSideMiniTab");
       const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
 
       clearTimeout(cartSideTabTimer);
       isCartSideCollapsed = true;
@@ -2498,17 +2580,20 @@
         edgeCollapseBtn.classList.add("hidden");
         edgeCollapseBtn.classList.remove("flex");
       }
+      if (mobileFloatingBar) {
+        mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+      }
       drawer.classList.add("translate-x-full");
 
       cartSideTabTimer = setTimeout(() => {
         overlay.classList.add("hidden");
-        if (isCartSideCollapsed && miniTab) {
+        if (isCartSideCollapsed && miniTab && window.innerWidth >= 1024) {
           miniTab.classList.remove("hidden");
           miniTab.classList.add("flex");
         }
       }, 280);
 
-      showToast("已將購物車收起至右側，可繼續挑選商品 🛍️");
+      showToast("已收起購物車，可繼續挑選商品 🛍️");
     }
 
     function addToCartFromCard(uid) {
@@ -2622,10 +2707,17 @@
       const floatingScrollEl = document.getElementById("cartFloatingScrollBtns");
       const cartGiftPromoTextEl = document.getElementById("cartGiftPromoText");
 
+      // 手機／平板底部浮動購物車元素
+      const mobileFloatCountEl = document.getElementById("mobileFloatingCartCount");
+      const mobileFloatTotalEl = document.getElementById("mobileFloatingCartTotal");
+      const mobileFloatSubEl = document.getElementById("mobileFloatingCartSub");
+      const mobileFloatBtnTextEl = document.getElementById("mobileFloatingCartBtnText");
+
       const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
       if (badgeEl) badgeEl.textContent = String(totalQty);
       if (miniBadgeEl) miniBadgeEl.textContent = String(totalQty);
       if (countEl) countEl.textContent = `${totalQty} 件`;
+      if (mobileFloatCountEl) mobileFloatCountEl.textContent = String(totalQty);
 
       if (floatingScrollEl) {
         if (cart.length >= 3) floatingScrollEl.classList.remove("hidden");
@@ -2641,6 +2733,22 @@
           hasUnpriced = true;
         }
       });
+
+      if (mobileFloatTotalEl) {
+        mobileFloatTotalEl.textContent = `NT$ ${totalAmount.toLocaleString()}`;
+      }
+      if (mobileFloatSubEl && mobileFloatBtnTextEl) {
+        if (totalQty === 0) {
+          mobileFloatSubEl.textContent = "購物車目前是空的，快去挑選好物吧！";
+          mobileFloatBtnTextEl.textContent = "查看購物車";
+        } else {
+          const giftTip = totalAmount >= FREE_GIFT_MIN_THRESHOLD
+            ? `已達標可選 ${Math.floor(totalAmount / 100)} 個小禮物 🎁`
+            : `再購 $${(FREE_GIFT_MIN_THRESHOLD - totalAmount).toLocaleString()} 送小禮物`;
+          mobileFloatSubEl.textContent = `共 ${totalQty} 件商品｜${giftTip}`;
+          mobileFloatBtnTextEl.textContent = "去結帳";
+        }
+      }
 
       if (cartGiftPromoTextEl) {
         if (totalAmount >= FREE_GIFT_MIN_THRESHOLD) {
@@ -3022,6 +3130,7 @@
       const drawer = document.getElementById("cartDrawer");
       const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
       const miniTab = document.getElementById("cartSideMiniTab");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
 
       if (overlay) overlay.classList.add("hidden");
       if (drawer) drawer.classList.add("translate-x-full");
@@ -3029,8 +3138,11 @@
         edgeCollapseBtn.classList.add("hidden");
         edgeCollapseBtn.classList.remove("flex");
       }
+      if (mobileFloatingBar) {
+        mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+      }
 
-      if (cart.length > 0 && miniTab) {
+      if (cart.length > 0 && miniTab && window.innerWidth >= 1024) {
         isCartSideCollapsed = true;
         miniTab.classList.remove("hidden");
         miniTab.classList.add("flex");
@@ -3288,24 +3400,10 @@
       copyTextToClipboard(LINE_OA_ID, "已複製官方 LINE ID：" + LINE_OA_ID);
     }
 
-    function backToCheckoutForm() {
-      document.getElementById("desktopOrderSuccessView").classList.add("hidden");
-      document.getElementById("giftSelectionView").classList.add("hidden");
-      document.getElementById("checkoutFormView").classList.remove("hidden");
-      switchCheckoutMode(currentCheckoutMode);
-    }
-
     function finishDesktopOrder() {
-      if (window.pendingMobileOrderPayload) {
-        syncOrderToGoogleSheet(window.pendingMobileOrderPayload);
-        window.pendingMobileOrderPayload = null;
-      }
-      cart = [];
-      saveCart();
-      renderCart();
-      renderProducts();
+      resetOrderAndCartState();
       closeCheckoutModal();
-      showToast("感謝您的訂購！訂單與庫存已同步更新 🎉");
+      showToast("感謝您的訂購！已清空購物車與訂購資料 🎉");
     }
 
     function buildStructuredOrderPayload(mode) {
@@ -3500,81 +3598,92 @@
       copyTextToClipboard(text, msg);
     }
 
+    let isSubmittingOrder = false;
+
     async function confirmOrderToLine() {
+      if (isSubmittingOrder) return;
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
 
+      isSubmittingOrder = true;
+      const actionBtn = document.getElementById("lineOrderActionBtn");
+      const actionText = document.getElementById("lineOrderActionText");
+      const originalLabel = actionText ? actionText.textContent : "";
+      if (actionBtn) actionBtn.disabled = true;
+
       const payload = buildStructuredOrderPayload(currentCheckoutMode);
+      const submittedOrderId = payload ? payload.orderId : currentOrderId;
       copyTextToClipboard(text, "");
 
-      // 情況 1：在官方 LINE 內開啟（LIFF 模式）→ 必須等 liff.sendMessages 確定送出成功，才寫入後台與扣庫存
-      if (isLiffReady && isInLineClient && typeof liff !== "undefined") {
-        const actionBtn = document.getElementById("lineOrderActionBtn");
-        const actionText = document.getElementById("lineOrderActionText");
-        const originalLabel = actionText.textContent;
-        actionBtn.disabled = true;
-        actionText.textContent = "正在發送訂單至官方 LINE...";
+      try {
+        // 情況 1：在官方 LINE 內開啟（LIFF 模式）
+        if (isLiffReady && isInLineClient && typeof liff !== "undefined") {
+          if (actionText) actionText.textContent = "正在發送訂單至官方 LINE...";
 
-        try {
-          await liff.sendMessages([
-            {
-              type: "text",
-              text: text
+          try {
+            await liff.sendMessages([
+              {
+                type: "text",
+                text: text
+              }
+            ]);
+
+            if (payload && payload.items) {
+              applyLocalStockDeduction(payload.items);
             }
-          ]);
-          // 確定 LINE 訊息已成功發出，才寫入試算表並更新庫存
-          syncOrderToGoogleSheet(payload);
 
-          cart = [];
-          saveCart();
-          renderCart();
-          renderProducts();
-          showToast("✅ 訂單已成功送出至官方 LINE 並更新庫存！");
-          closeCheckoutModal();
-          setTimeout(() => {
-            try {
-              liff.closeWindow();
-            } catch (e) {}
-          }, 1500);
-          return;
-        } catch (err) {
-          console.warn("LIFF sendMessages 未送出或失敗：", err);
-          actionBtn.disabled = false;
-          actionText.textContent = originalLabel;
-          showToast("⚠️ 訊息尚未送出，訂單未成立（庫存未扣減）");
-          return;
+            resetOrderAndCartState();
+            showToast("✅ 訂單已成功送出，購物車與訂購資料已自動清空！");
+            closeCheckoutModal();
+            setTimeout(() => {
+              try {
+                liff.closeWindow();
+              } catch (e) {}
+            }, 1500);
+            return;
+          } catch (err) {
+            console.warn("LIFF sendMessages 未送出或失敗：", err);
+            showToast("⚠️ 訊息尚未送出，訂單未成立（庫存未扣減）");
+            return;
+          }
         }
-      }
 
-      const isMobile = isMobileDevice();
-      const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
+        const isMobile = isMobileDevice();
+        const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
 
-      // 情況 2：手機／平板外部瀏覽器（Safari / Chrome）→ 先開啟 LINE 帶入文字，不先寫入後台！
-      if (isMobile && hasOaId) {
-        const targetUrl = buildLineOrderUrl(text);
-        window.pendingMobileOrderPayload = payload;
+        // 情況 2：手機／平板外部瀏覽器（Safari / Chrome）
+        if (isMobile && hasOaId) {
+          const targetUrl = buildLineOrderUrl(text);
+          resetOrderAndCartState();
 
-        document.getElementById("checkoutFormView").classList.add("hidden");
-        document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
-        document.getElementById("checkoutHeaderIcon").textContent = "💬";
-        document.getElementById("checkoutModalTitle").textContent = "請在 LINE 按下「送出」完成訂購";
-        document.getElementById("checkoutModalSubtitle").textContent = "傳送訂單訊息後，系統將自動寫入訂單並更新庫存";
-        document.getElementById("desktopSuccessOrderId").textContent = payload ? payload.orderId : currentOrderId;
+          document.getElementById("checkoutFormView").classList.add("hidden");
+          document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+          document.getElementById("checkoutHeaderIcon").textContent = "💬";
+          document.getElementById("checkoutModalTitle").textContent = "請在 LINE 按下「送出」完成訂購";
+          document.getElementById("checkoutModalSubtitle").textContent = "已為您自動清空購物車與訂購資料，請在 LINE 送出訂單";
+          document.getElementById("desktopSuccessOrderId").textContent = submittedOrderId;
 
-        showToast("正在開啟官方 LINE，請務必按下「送出」才算完成訂購！");
-        setTimeout(() => {
-          window.location.href = targetUrl;
-        }, 400);
-      } else {
-        // 情況 3：電腦版 → 直接寫入試算表並更新庫存
-        syncOrderToGoogleSheet(payload);
-        document.getElementById("checkoutFormView").classList.add("hidden");
-        document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
-        document.getElementById("checkoutHeaderIcon").textContent = "🎉";
-        document.getElementById("checkoutModalTitle").textContent = "訂單已成功送出";
-        document.getElementById("checkoutModalSubtitle").textContent = "資料已同步寫入試算表並更新庫存，同時複製好訂單明細";
-        document.getElementById("desktopSuccessOrderId").textContent = payload ? payload.orderId : currentOrderId;
-        showToast("✅ 訂單已成功送出並自動更新庫存！");
+          showToast("正在開啟官方 LINE，請務必按下「送出」才算完成訂購！");
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 400);
+        } else {
+          // 情況 3：電腦版 → 直接寫入試算表並更新庫存，同時自動清空購物車與所有訂購資料
+          syncOrderToGoogleSheet(payload);
+          resetOrderAndCartState();
+
+          document.getElementById("checkoutFormView").classList.add("hidden");
+          document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+          document.getElementById("checkoutHeaderIcon").textContent = "🎉";
+          document.getElementById("checkoutModalTitle").textContent = "訂單已成功送出";
+          document.getElementById("checkoutModalSubtitle").textContent = "資料已同步寫入試算表並更新庫存，購物車與訂購資料已清空";
+          document.getElementById("desktopSuccessOrderId").textContent = submittedOrderId;
+          showToast("✅ 訂單已送出，購物車與訂購資料已自動清空！");
+        }
+      } finally {
+        isSubmittingOrder = false;
+        if (actionBtn) actionBtn.disabled = false;
+        if (actionText && originalLabel) actionText.textContent = originalLabel;
       }
     }
 
