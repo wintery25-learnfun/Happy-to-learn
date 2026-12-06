@@ -1122,6 +1122,78 @@
     const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxlrrbgm6lACtMk89X77rhmb6dCCFs0k2n9qsG0brJgNGKNFzdfcZLRnm9EJKVvWdU/exec";
     const STORE_NAME = "樂學歡樂賣";
 
+    // ==================== 後台數據統計（進站人次與商品瀏覽次數，客人端不可見） ====================
+    const recentProductViewTimestamps = {};
+
+    function detectDeviceCategory() {
+      const ua = navigator.userAgent || "";
+      if (/iPad|Tablet|PlayBook/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+        return "tablet";
+      }
+      if (/Mobile|iPhone|Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+        return "mobile";
+      }
+      return "desktop";
+    }
+
+    function trackAnalytics(eventType, extraData = {}) {
+      const webhookUrl = String(GAS_WEBHOOK_URL || "").trim();
+      if (!webhookUrl) return;
+
+      const body = {
+        action: "track_analytics",
+        eventType: eventType,
+        device: detectDeviceCategory(),
+        ...extraData
+      };
+
+      try {
+        fetch(webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(body)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function trackPageVisitOncePerSession() {
+      try {
+        const sessionKey = "lexue_session_visited_v1";
+        if (sessionStorage.getItem(sessionKey)) return;
+        sessionStorage.setItem(sessionKey, "1");
+
+        const visitorKey = "lexue_visitor_id_v1";
+        let isNewVisitor = false;
+        if (!localStorage.getItem(visitorKey)) {
+          localStorage.setItem(visitorKey, `V-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+          isNewVisitor = true;
+        }
+
+        trackAnalytics("page_visit", { isNewVisitor });
+      } catch (e) {
+        trackAnalytics("page_visit", { isNewVisitor: false });
+      }
+    }
+
+    function trackProductView(item) {
+      if (!item || !item.name) return;
+      const key = `${item.zoneName}|${item.id}|${item.name}`;
+      const now = Date.now();
+      // 同一工作階段 30 秒內重複點擊同一商品不重複計算
+      if (recentProductViewTimestamps[key] && now - recentProductViewTimestamps[key] < 30000) {
+        return;
+      }
+      recentProductViewTimestamps[key] = now;
+
+      trackAnalytics("product_view", {
+        zoneName: item.zoneName,
+        productId: item.id,
+        productName: item.name
+      });
+    }
+
     // ==================== 四大商品專區設定 ====================
     const ZONES = [
       {
@@ -2564,10 +2636,13 @@
       }).join("");
     }
 
-    // ==================== 商品詳情 Modal ====================
+    // ==================== 商品詳情 Modal（含背景瀏覽次數記錄） ====================
     function openDetailModal(uid) {
       const item = allProducts.find(p => p.uid === uid);
       if (!item) return;
+
+      // 記錄該商品被瀏覽次數（背景送出，客人端不可見）
+      trackProductView(item);
 
       const modal = document.getElementById("detailModal");
       const imgEl = document.getElementById("modalImg");
@@ -3979,6 +4054,7 @@
 
     // 頁面載入後初始化
     window.addEventListener("DOMContentLoaded", () => {
+      trackPageVisitOncePerSession();
       initSmartLineButtons();
       applySidebarWidth(sidebarCurrentWidth, false);
       initSidebarResizer();
