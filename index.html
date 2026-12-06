@@ -3102,13 +3102,13 @@
       if (headerIconEl) headerIconEl.textContent = isTransfer ? "🏦" : "🤝";
 
       const modalTitleEl = document.getElementById("checkoutModalTitle");
-      if (modalTitleEl) modalTitleEl.textContent = isTransfer ? "轉帳面交取貨結帳確認" : "取貨面交付款結帳資訊";
+      if (modalTitleEl) modalTitleEl.textContent = isTransfer ? "轉帳面交取貨結帳確認" : "面交取貨付款結帳資訊";
 
       const modalSubEl = document.getElementById("checkoutModalSubtitle");
       if (modalSubEl) {
         modalSubEl.textContent = isTransfer
-          ? "請確認取貨面交地點與時段，通知官方已下單以取得轉帳資訊"
-          : "取貨時再付款即可，請確認取貨面交地點與時段並傳送訂單";
+          ? "請確認面交取貨地點與時段，通知官方已下單以取得轉帳資訊"
+          : "取貨時再付款即可，請確認面交取貨地點與時段並傳送訂單";
       }
 
       const bankSec = document.getElementById("transferBankSection");
@@ -3124,7 +3124,7 @@
 
       const copyBtn = document.getElementById("copyOrderActionBtn");
       if (copyBtn) {
-        copyBtn.textContent = isTransfer ? "複製轉帳面交取貨訂單明細" : "複製取貨面交付款訂單";
+        copyBtn.textContent = isTransfer ? "複製轉帳面交取貨訂單明細" : "複製面交取貨付款訂單";
       }
 
       const lineBtnText = document.getElementById("lineOrderActionText");
@@ -3589,7 +3589,7 @@
         buyerName: name,
         buyerPhone: phone,
         lineName: customerLineName || "",
-        paymentMode: mode === "transfer" ? "轉帳面交取貨（待取得轉帳資訊）" : "取貨面交付款",
+        paymentMode: mode === "transfer" ? "轉帳面交取貨（待取得轉帳資訊）" : "面交取貨付款",
         last5: "",
         pickupLocation: pickupLocation,
         pickupTime: pickupTime,
@@ -3666,9 +3666,9 @@
       text += `■ 訂購資訊\n`;
       text += `訂購人：${name}\n`;
       text += `聯絡電話：${phone}\n`;
-      text += `結帳方式：${mode === "transfer" ? "轉帳面交取貨" : "取貨面交付款"}\n`;
-      text += `取貨面交地點：${pickupLocation}\n`;
-      text += `取貨面交時間：${pickupTime}\n`;
+      text += `結帳方式：${mode === "transfer" ? "轉帳面交取貨" : "面交取貨付款"}\n`;
+      text += `面交取貨地點：${pickupLocation}\n`;
+      text += `面交取貨時間：${pickupTime}\n`;
       if (note) text += `整筆備註：${note}\n`;
 
       text += `\n■ 訂購明細（共 ${cart.length} 項 / ${totalQty} 件）\n`;
@@ -3806,7 +3806,7 @@
       if (!text) return;
       const msg = currentCheckoutMode === "transfer"
         ? "已複製完整轉帳面交取貨訂單明細！"
-        : "已複製完整取貨面交付款訂單明細！";
+        : "已複製完整面交取貨付款訂單明細！";
       copyTextToClipboard(text, msg);
     }
 
@@ -3904,7 +3904,7 @@
             window.location.href = targetUrl;
           }, 400);
         } else {
-          // 情況 3：電腦版（轉帳面交取貨 & 取貨面交付款兩種下單方式皆適用）
+          // 情況 3：電腦版（轉帳面交取貨 & 面交取貨付款兩種下單方式皆適用）
           // 不先寫入後台試算表（等官方帳號收到客人送出的 LINE 訊息後才寫入後台並扣庫存，避免庫存對不上）
           // 直接複製完整訂單明細，並嘗試喚醒電腦版官方 LINE 視窗（未安裝則自動彈出 QR Code 與複製視窗）
           resetOrderAndCartState();
