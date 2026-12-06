@@ -1000,8 +1000,8 @@
 
         <!-- 若有帶入訂單文字的專屬提示 -->
         <div id="lineFallbackOrderNotice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
-          <p class="font-bold">📋 已為您自動複製完整訂單明細！</p>
-          <p class="text-amber-800 leading-relaxed">手機掃碼加入官方帳號後，直接在對話框「貼上」即可送出訂單。</p>
+          <p class="font-bold">📋 已複製訂單資訊，跳轉後直接按貼上可以送出囉！</p>
+          <p class="text-amber-800 leading-relaxed">開啟官方帳號對話框後，直接按「貼上」即可送出訂單。</p>
         </div>
 
         <!-- 複製操作按鈕區 -->
@@ -3662,7 +3662,7 @@
     }
 
     function copyLineFallbackLink() {
-      if (currentLineFallbackUrl.includes("/oaMessage/") && lastSubmittedOrderText) {
+      if (lastSubmittedOrderText) {
         copyTextToClipboard(lastSubmittedOrderText, "已再次複製完整訂單明細！");
       } else {
         copyTextToClipboard(LINE_OA_URL, "已複製官方 LINE 連結：" + LINE_OA_URL);
@@ -3680,9 +3680,8 @@
         ? `https://line.me/R/oaMessage/${encodedId}/?${encodedText}`
         : LINE_OA_URL;
 
-      const appSchemeUrl = hasText
-        ? `line://oaMessage/${encodedId}/?${encodedText}`
-        : `line://ti/p/${normalizedId}`;
+      // 電腦版 LINE 僅支援 line://ti/p/@ID 直接開啟官方帳號視窗（line://oaMessage/ 在電腦版會跳出「LINE應用程式專用功能」錯誤）
+      const appSchemeUrl = `line://ti/p/${normalizedId}`;
 
       // 手機／平板端：維持標準網址交由系統喚醒 LINE App
       if (isMobileDevice()) {
@@ -3838,11 +3837,10 @@
             window.location.href = targetUrl;
           }, 400);
         } else {
-          // 情況 3：電腦版 → 同步寫入試算表、複製完整訂單明細、自動開啟官方 LINE 連結並清空購物車
-          syncOrderToGoogleSheet(payload);
+          // 情況 3：電腦版 → 不先寫入後台試算表（等官方帳號收到客人送出的 LINE 訊息後才寫入後台並扣庫存，避免庫存對不上）
+          // 直接複製完整訂單明細，並使用與「點此開啟官方 LINE 連結」相同的 line://ti/p/@661lxdyd 喚醒電腦版官方帳號視窗
           resetOrderAndCartState();
 
-          // 電腦版自動嘗試直接喚醒桌面版 LINE（並帶入完整訂單明細），未安裝則備援開啟網頁
           try {
             openOfficialLineSmart(null, text);
           } catch (openErr) {
@@ -3851,21 +3849,21 @@
 
           document.getElementById("checkoutFormView").classList.add("hidden");
           document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
-          document.getElementById("checkoutHeaderIcon").textContent = "✅";
-          document.getElementById("checkoutModalTitle").textContent = "✅ 已通知官方！訂單已成功送出";
-          document.getElementById("checkoutModalSubtitle").textContent = "已通知官方並自動開啟官方 LINE 視窗，訂單明細已複製且同步寫入試算表";
+          document.getElementById("checkoutHeaderIcon").textContent = "💬";
+          document.getElementById("checkoutModalTitle").textContent = "📋 已複製訂單資訊，跳轉後直接按貼上可以送出囉";
+          document.getElementById("checkoutModalSubtitle").textContent = "已為您自動開啟官方 LINE 視窗，進入對話框按貼上（Ctrl+V / ⌘V）即可送出";
           document.getElementById("desktopSuccessOrderId").textContent = submittedOrderId;
           if (successTitleEl) {
-            successTitleEl.textContent = "✅ 已通知官方！訂單已成功送出";
+            successTitleEl.textContent = "📋 已複製訂單資訊，跳轉後直接按貼上可以送出囉！";
           }
           if (successDescEl) {
-            successDescEl.innerHTML = "已通知官方並為您自動開啟官方 LINE 視窗！您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。";
+            successDescEl.innerHTML = "系統已為您自動複製完整訂單資訊並跳轉至官方 LINE 視窗！進入對話框後，<strong>直接按「貼上」（Ctrl+V / Mac 為 Cmd+V）就可以送出囉</strong>，官方收到訊息後即完成下單與庫存保留。";
           }
           if (successTransferHintEl) {
             if (isTransferMode) successTransferHintEl.classList.remove("hidden");
             else successTransferHintEl.classList.add("hidden");
           }
-          showToast("✅ 已通知官方並開啟官方 LINE！訂單明細已自動複製");
+          showToast("📋 已複製訂單資訊，跳轉後直接按貼上可以送出囉！");
         }
       } finally {
         isSubmittingOrder = false;
