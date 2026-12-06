@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>樂學歡樂賣</title>
+  <!-- LINE LIFF SDK（方案三：支援在官方 LINE 內開啟時直接替客人自動發送訂單訊息） -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PapaParse 用於即時解析 Google 試算表 CSV -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sidebar-width: 300px;
+    }
+    html {
+      /* 針對手機、平板、電腦三種裝置設定漸進式舒適字級，避免手機端過大導致元件重疊 */
+      font-size: clamp(16px, 3.8vw, 18px);
+    }
+    @media (min-width: 640px) {
+      html {
+        font-size: clamp(18px, 2.2vw, 20px);
+      }
+    }
+    @media (min-width: 1024px) {
+      html {
+        font-size: clamp(20px, 1.25vw + 14px, 24px);
+      }
+    }
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fafaf9;
+      color: #1e293b;
+      line-height: 1.55;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 桌機版側邊欄可動態調整寬度 */
+    @media (min-width: 1024px) {
+      #desktopSidebar {
+        width: var(--sidebar-width);
+        min-width: var(--sidebar-width);
+        max-width: var(--sidebar-width);
+      }
+      #desktopSidebar.is-resizing {
+        transition: none !important;
+      }
+    }
+    /* 自適應商品網格：手機 1 欄（大螢幕手機 2 欄）、平板 2~3 欄、桌機自動排列不擠壓 */
+    .responsive-product-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+    @media (min-width: 480px) {
+      .responsive-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+    @media (min-width: 768px) {
+      .responsive-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.1rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .responsive-product-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.25rem;
+      }
+    }
+    /* 自訂捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden pb-24 lg:pb-0">
+
+  <!-- ==================== 頂部導覽列 + 頁首公告列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-xs">
+    <div class="max-w-[1720px] mx-auto px-2.5 sm:px-5 lg:px-6 min-h-[3.8rem] sm:min-h-[4.4rem] py-2 grid grid-cols-[auto_1fr_auto] items-center gap-1.5 sm:gap-3">
+      <!-- 左側：側邊欄收合鈕 + 樂學文理補習班 Logo -->
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <!-- 桌機版側邊欄收合按鈕 -->
+        <button id="desktopSidebarToggle" onclick="toggleDesktopSidebar()" title="展開 / 收合左側專區選單"
+          class="hidden lg:inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-200 text-slate-600 hover:text-orange-600 hover:border-orange-300 hover:bg-orange-50 transition shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+        </button>
+
+        <!-- 手機／平板版側邊欄抽屜開啟按鈕 -->
+        <button onclick="toggleMobileSidebar(true)" title="開啟專區選單"
+          class="lg:hidden inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <!-- 樂學文理補習班 Logo -->
+        <button onclick="selectZone('all')" title="回到全部商品總覽" class="flex items-center shrink-0 group">
+          <div class="h-10 sm:h-12 px-1.5 sm:px-2 py-1 rounded-xl bg-white border border-amber-200/90 shadow-2xs flex items-center justify-center shrink-0 group-hover:border-orange-300 group-hover:scale-[1.02] transition">
+            <svg class="h-full w-auto" viewBox="0 0 260 124" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="樂學文理補習班 Happy to learn">
+              <path d="M52 44 A 26 26 0 0 1 104 44" stroke="#3d3935" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M58 44 A 20 20 0 0 1 98 44" stroke="#3d3935" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M64 44 A 14 14 0 0 1 92 44" stroke="#3d3935" stroke-width="2" stroke-linecap="round"/>
+              <g transform="translate(53, 21)" fill="#3d3935">
+                <circle cx="0" cy="-6.5" r="4.2"/>
+                <circle cx="6.2" cy="-2" r="4.2"/>
+                <circle cx="3.8" cy="5.3" r="4.2"/>
+                <circle cx="-3.8" cy="5.3" r="4.2"/>
+                <circle cx="-6.2" cy="-2" r="4.2"/>
+                <circle cx="0" cy="0" r="2.2" fill="#ffffff"/>
+              </g>
+              <path d="M36 47 C36 42.5 40 39.5 44.5 40.5 C46.5 36.5 52.5 36.5 55 40.5 C59.5 39.5 63.5 42.5 63.5 47 C63.5 50.5 60.5 53 57 53 L42.5 53 C39 53 36 50.5 36 47 Z" fill="#ffffff" stroke="#3d3935" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M92 47 C92 42.5 96 39.5 100.5 40.5 C102.5 36.5 108.5 36.5 111 40.5 C115.5 39.5 119.5 42.5 119.5 47 C119.5 50.5 116.5 53 113 53 L98.5 53 C95 53 92 50.5 92 47 Z" fill="#ffffff" stroke="#3d3935" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M126 11 L128.2 16.8 L134 19 L128.2 21.2 L126 27 L123.8 21.2 L118 19 L123.8 16.8 Z" fill="#3d3935"/>
+              <path d="M139 22 L140.7 26.3 L145 28 L140.7 29.7 L139 34 L137.3 29.7 L133 28 L137.3 26.3 Z" fill="#3d3935"/>
+              <path d="M204 59 C204 51 206 46 211 42" stroke="#3d3935" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M205 50 C198 49 191 44 190 38 C197 37 203 42 205 50 Z" fill="#3d3935"/>
+              <path d="M208 46 C214 41 221 39 226 42 C222 48 215 49 208 46 Z" fill="#3d3935"/>
+              <text x="130" y="86" text-anchor="middle" fill="#3d3935" font-size="31" font-weight="800" letter-spacing="2" font-family="'Noto Sans TC', sans-serif">樂學文理補習班</text>
+              <text x="130" y="114" text-anchor="middle" fill="#3d3935" font-size="21" font-weight="700" letter-spacing="0.8" font-family="'Inter', sans-serif">Happy to learn</text>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- 中間置中：「樂學歡樂賣」店名 -->
+      <div class="flex items-center justify-center min-w-0 px-1">
+        <button onclick="selectZone('all')" class="text-center group max-w-full">
+          <h1 class="text-base sm:text-2xl md:text-3xl font-extrabold text-slate-800 tracking-wide group-hover:text-orange-600 transition truncate">
+            樂學歡樂賣
+          </h1>
+        </button>
+      </div>
+
+      <!-- 右側：手動重新刷新庫存鈕 + 購物車按鈕 -->
+      <div class="flex items-center justify-end gap-1 sm:gap-2.5 shrink-0">
+        <button id="reloadBtn" onclick="manualRefreshAll(this)" title="手動立即刷新最新商品與庫存（系統亦會自動即時同步）"
+          class="p-2 sm:p-2.5 text-slate-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition flex items-center gap-1">
+          <svg id="reloadBtnIcon" class="w-5 h-5 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <button onclick="toggleCart(true)"
+          class="relative bg-orange-500 hover:bg-orange-600 text-white px-2.5 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base shadow-sm transition flex items-center gap-1.5 sm:gap-2">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2
