@@ -1,0 +1,3939 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>樂學歡樂賣</title>
+  <!-- LINE LIFF SDK（方案三：支援在官方 LINE 內開啟時直接替客人自動發送訂單訊息） -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PapaParse 用於即時解析 Google 試算表 CSV -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sidebar-width: 256px;
+    }
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fafaf9;
+      color: #1e293b;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 桌機版側邊欄可動態調整寬度 */
+    @media (min-width: 1024px) {
+      #desktopSidebar {
+        width: var(--sidebar-width);
+        min-width: var(--sidebar-width);
+        max-width: var(--sidebar-width);
+      }
+      #desktopSidebar.is-resizing {
+        transition: none !important;
+      }
+    }
+    /* 自適應商品網格：手機2欄、平板3欄、桌機隨側邊欄寬度自動排列 */
+    .responsive-product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+    @media (min-width: 640px) {
+      .responsive-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .responsive-product-grid {
+        grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+        gap: 1.15rem;
+      }
+    }
+    /* 自訂捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden pb-20 lg:pb-0">
+
+  <!-- ==================== 頂部導覽列 + 頁首公告列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-xs">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- 左側：側邊欄收合鈕 + 樂學文理補習班 Logo 與店名 -->
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <!-- 桌機版側邊欄收合按鈕 -->
+        <button id="desktopSidebarToggle" onclick="toggleDesktopSidebar()" title="展開 / 收合左側專區選單"
+          class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:text-orange-600 hover:border-orange-300 hover:bg-orange-50 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+        </button>
+
+        <!-- 手機／平板版側邊欄抽屜開啟按鈕 -->
+        <button onclick="toggleMobileSidebar(true)" title="開啟專區選單"
+          class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 text-slate-600 hover:text-orange-600 hover:bg-orange-50 transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <!-- 品牌識別（含樂學文理補習班 Logo） -->
+        <button onclick="selectZone('all')" class="flex items-center gap-2 sm:gap-3 min-w-0 text-left group">
+          <div class="h-9 sm:h-11 px-2 py-1 rounded-xl bg-white border border-amber-200/90 shadow-2xs flex items-center justify-center shrink-0 group-hover:border-orange-300 group-hover:scale-[1.02] transition">
+            <svg class="h-full w-auto" viewBox="0 0 260 124" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="樂學文理補習班 Happy to learn">
+              <path d="M52 44 A 26 26 0 0 1 104 44" stroke="#3d3935" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M58 44 A 20 20 0 0 1 98 44" stroke="#3d3935" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M64 44 A 14 14 0 0 1 92 44" stroke="#3d3935" stroke-width="2" stroke-linecap="round"/>
+              <g transform="translate(53, 21)" fill="#3d3935">
+                <circle cx="0" cy="-6.5" r="4.2"/>
+                <circle cx="6.2" cy="-2" r="4.2"/>
+                <circle cx="3.8" cy="5.3" r="4.2"/>
+                <circle cx="-3.8" cy="5.3" r="4.2"/>
+                <circle cx="-6.2" cy="-2" r="4.2"/>
+                <circle cx="0" cy="0" r="2.2" fill="#ffffff"/>
+              </g>
+              <path d="M36 47 C36 42.5 40 39.5 44.5 40.5 C46.5 36.5 52.5 36.5 55 40.5 C59.5 39.5 63.5 42.5 63.5 47 C63.5 50.5 60.5 53 57 53 L42.5 53 C39 53 36 50.5 36 47 Z" fill="#ffffff" stroke="#3d3935" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M92 47 C92 42.5 96 39.5 100.5 40.5 C102.5 36.5 108.5 36.5 111 40.5 C115.5 39.5 119.5 42.5 119.5 47 C119.5 50.5 116.5 53 113 53 L98.5 53 C95 53 92 50.5 92 47 Z" fill="#ffffff" stroke="#3d3935" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M126 11 L128.2 16.8 L134 19 L128.2 21.2 L126 27 L123.8 21.2 L118 19 L123.8 16.8 Z" fill="#3d3935"/>
+              <path d="M139 22 L140.7 26.3 L145 28 L140.7 29.7 L139 34 L137.3 29.7 L133 28 L137.3 26.3 Z" fill="#3d3935"/>
+              <path d="M204 59 C204 51 206 46 211 42" stroke="#3d3935" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M205 50 C198 49 191 44 190 38 C197 37 203 42 205 50 Z" fill="#3d3935"/>
+              <path d="M208 46 C214 41 221 39 226 42 C222 48 215 49 208 46 Z" fill="#3d3935"/>
+              <text x="130" y="86" text-anchor="middle" fill="#3d3935" font-size="31" font-weight="800" letter-spacing="2" font-family="'Noto Sans TC', sans-serif">樂學文理補習班</text>
+              <text x="130" y="114" text-anchor="middle" fill="#3d3935" font-size="21" font-weight="700" letter-spacing="0.8" font-family="'Inter', sans-serif">Happy to learn</text>
+            </svg>
+          </div>
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 class="text-base sm:text-xl font-extrabold text-slate-800 truncate">樂學歡樂賣</h1>
+          </div>
+        </button>
+      </div>
+
+      <!-- 右側：手動重新刷新庫存鈕 + 購物車按鈕 -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <button id="reloadBtn" onclick="manualRefreshAll(this)" title="手動立即刷新最新商品與庫存（系統亦會自動即時同步）"
+          class="p-2 text-slate-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition flex items-center gap-1">
+          <svg id="reloadBtnIcon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <button onclick="toggleCart(true)"
+          class="relative bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 sm:gap-2">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span class="hidden sm:inline">購物車</span>
+          <span id="cartBadge" class="bg-amber-300 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 頁首購買須知公告列 -->
+    <div class="bg-rose-50/95 border-t border-rose-200/80 px-3 py-1.5 text-center">
+      <p class="text-[11px] sm:text-xs font-bold text-rose-700 tracking-wide">
+        ⚠️ 全館商品售出概不退換,購買前請確認尺寸.款式
+      </p>
+    </div>
+  </header>
+
+  <!-- ==================== 主體布局：左側可調寬窄三層專區選單 + 右側主內容 ==================== -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto flex relative">
+
+    <!-- 桌機版左側可調寬窄／可收縮側邊欄 -->
+    <aside id="desktopSidebar" class="hidden lg:flex flex-col shrink-0 bg-white border-r border-slate-200 transition-all duration-200 select-none relative">
+      <div class="sticky top-[5.85rem] flex flex-col max-h-[calc(100vh-5.85rem)] w-full">
+        <!-- 側邊欄標題列 + 寬窄調整鈕 + 收合鈕 -->
+        <div id="sidebarHeaderRow" class="px-3 py-3 border-b border-slate-100 flex items-center justify-between gap-1.5">
+          <span id="sidebarTitleText" class="text-xs font-extrabold tracking-wider text-slate-500 truncate">✨ 專區導覽</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <!-- 寬窄調整按鈕組（窄 / 中 / 寬） -->
+            <div id="sidebarWidthBtns" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80" title="調整左側欄寬度，讓右側顯示更多商品">
+              <button type="button" onclick="setSidebarWidthPreset('narrow')" data-width-preset="narrow"
+                class="px-1.5 py-0.5 text-[11px] font-bold rounded-md transition text-slate-500 hover:text-orange-600">
+                窄
+              </button>
+              <button type="button" onclick="setSidebarWidthPreset('normal')" data-width-preset="normal"
+                class="px-1.5 py-0.5 text-[11px] font-bold rounded-md transition bg-white text-orange-600 shadow-2xs">
+                中
+              </button>
+              <button type="button" onclick="setSidebarWidthPreset('wide')" data-width-preset="wide"
+                class="px-1.5 py-0.5 text-[11px] font-bold rounded-md transition text-slate-500 hover:text-orange-600">
+                寬
+              </button>
+            </div>
+
+            <!-- 收合 / 展開按鈕 -->
+            <button onclick="toggleDesktopSidebar()" title="收合 / 展開側邊欄"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-orange-50 transition">
+              <svg id="sidebarCollapseIcon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 三層式專區樹狀選單容器 -->
+        <nav id="desktopZoneNav" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+          <!-- 動態生成 -->
+        </nav>
+
+        <!-- 側邊欄底部提示 -->
+        <div id="sidebarFooterCard" class="p-3 m-2.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 text-xs space-y-1">
+          <p class="font-bold text-orange-800">🧺 跨區合併結帳</p>
+          <p class="text-slate-600 leading-relaxed text-[11px]">點上方「窄/中/寬」或拖曳右邊框可調整欄寬，讓畫面顯示更多商品！</p>
+        </div>
+      </div>
+
+      <!-- 桌機版右側邊緣滑鼠拖曳調整寬度把手 -->
+      <div id="sidebarResizeHandle" title="按住左右拖曳調整左側欄寬度"
+        class="hidden lg:block absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-orange-400/50 active:bg-orange-500 transition z-20">
+      </div>
+    </aside>
+
+    <!-- 手機／平板版側邊抽屜遮罩與選單 -->
+    <div id="mobileSidebarOverlay" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+    <aside id="mobileSidebarDrawer" class="fixed top-0 left-0 z-50 h-[100dvh] w-72 max-w-[85vw] bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col lg:hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-base font-extrabold text-slate-800">商品專區與分類</span>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <nav id="mobileZoneNav" class="flex-1 overflow-y-auto p-3.5 space-y-1.5">
+        <!-- 動態生成 -->
+      </nav>
+      <div class="p-3.5 border-t border-slate-100 bg-amber-50/70 text-xs text-slate-600 shrink-0">
+        所有專區商品皆可加入同一個購物車合併結帳。
+      </div>
+    </aside>
+
+    <!-- ==================== 右側主要商品瀏覽區 ==================== -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- 手機／平板快速專區切換列（工整 5 欄等寬排列，平板單列、手機工整對齊） -->
+      <div class="lg:hidden bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5">
+        <div id="mobileQuickZoneBar" class="grid grid-cols-5 gap-1.5 sm:gap-2">
+          <!-- 動態生成 -->
+        </div>
+      </div>
+
+      <!-- 當前專區橫幅 -->
+      <section class="bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 border-b border-amber-200/60">
+        <div class="px-3.5 sm:px-6 lg:px-7 py-3.5 sm:py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="zoneBadge" class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 bg-white/95 px-2.5 py-0.5 rounded-full border border-orange-200 shadow-2xs shrink-0">
+                🌈 全館總覽
+              </span>
+              <span class="text-xs font-medium text-amber-900/90 leading-snug">全館商品有新有舊，無特別標註就是二手物品喔~希望大家可以用銅板價買回自己喜歡的商品</span>
+            </div>
+            <h2 id="zoneHeading" class="text-lg sm:text-2xl font-extrabold text-slate-800 tracking-tight">全部商品總覽</h2>
+            <p id="zoneDesc" class="text-xs sm:text-sm text-slate-600">瀏覽全館所有專區好物，點選左側選單可依專區與細分類快速篩選。</p>
+          </div>
+          <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer"
+            class="line-oa-btn inline-flex items-center justify-center gap-2 px-3.5 py-2 bg-[#06C755] hover:bg-[#05b34c] text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition shrink-0 w-full sm:w-auto">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+            </svg>
+            加官方 LINE 詢問
+          </a>
+        </div>
+      </section>
+
+      <!-- 搜尋、價格區間標籤、現貨與排序、網格式分類標籤列 -->
+      <section class="bg-white border-b border-slate-200 px-3.5 sm:px-6 lg:px-7 py-3.5 space-y-2.5 sm:space-y-3">
+        <!-- 第一列：搜尋框 -->
+        <div class="relative w-full">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="搜尋商品名稱、編號或關鍵字..."
+            oninput="renderProducts()"
+            class="w-full pl-10 sm:pl-11 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-400 focus:bg-white transition" />
+        </div>
+
+        <!-- 第二列：4 個價格關鍵標籤（50以下、50~100、100~200、200~300 同一列工整排列） -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+          <button type="button" onclick="togglePriceRangeFilter('under50')" data-price-range="under50"
+            class="price-range-pill py-2 px-1 sm:px-3 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100 text-[11px] sm:text-xs md:text-sm font-bold transition flex items-center justify-center gap-1 text-center truncate">
+            <span>🪙</span>
+            <span>$50以下</span>
+          </button>
+          <button type="button" onclick="togglePriceRangeFilter('50to100')" data-price-range="50to100"
+            class="price-range-pill py-2 px-1 sm:px-3 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100 text-[11px] sm:text-xs md:text-sm font-bold transition flex items-center justify-center gap-1 text-center truncate">
+            <span>💵</span>
+            <span>$50~100</span>
+          </button>
+          <button type="button" onclick="togglePriceRangeFilter('100to200')" data-price-range="100to200"
+            class="price-range-pill py-2 px-1 sm:px-3 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100 text-[11px] sm:text-xs md:text-sm font-bold transition flex items-center justify-center gap-1 text-center truncate">
+            <span>💴</span>
+            <span>$100~200</span>
+          </button>
+          <button type="button" onclick="togglePriceRangeFilter('200to300')" data-price-range="200to300"
+            class="price-range-pill py-2 px-1 sm:px-3 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100 text-[11px] sm:text-xs md:text-sm font-bold transition flex items-center justify-center gap-1 text-center truncate">
+            <span>💶</span>
+            <span>$200~300</span>
+          </button>
+        </div>
+
+        <!-- 第三列：現貨篩選與排序（去除編號，新增上架新-舊、上架舊-新） -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
+          <label class="inline-flex items-center justify-center sm:justify-start gap-1.5 text-xs sm:text-sm text-slate-700 font-medium cursor-pointer select-none bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 transition">
+            <input id="onlyAvailableToggle" type="checkbox" onchange="renderProducts()" class="rounded text-orange-500 focus:ring-orange-400 w-4 h-4 shrink-0">
+            <span class="truncate">🏷️ 僅看現貨 / 已標價</span>
+          </label>
+
+          <select id="sortSelect" onchange="renderProducts()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-orange-400 sm:min-w-[185px]">
+            <option value="default">排序：預設順序</option>
+            <option value="newest">上架：新 → 舊</option>
+            <option value="oldest">上架：舊 → 新</option>
+            <option value="price-asc">價格：由低到高</option>
+            <option value="price-desc">價格：由高到低</option>
+          </select>
+        </div>
+
+        <!-- 第四列：分類標籤（一行顯示 5~6 個，不做左右滾動，工整網格自動換行） -->
+        <div id="categoryTabs" class="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2 pt-0.5">
+          <!-- 動態生成 -->
+        </div>
+      </section>
+
+      <!-- 主要商品內容區 -->
+      <main class="flex-1 px-3.5 sm:px-6 lg:px-7 py-4 sm:py-6">
+        <div id="statusBar" class="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4 text-xs sm:text-sm text-slate-500 hidden">
+          <span id="resultCount" class="font-medium text-slate-700">共 0 件商品</span>
+          <span class="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="試算表變動自動同步中"></span>
+            <span id="lastUpdated">庫存即時自動同步中</span>
+          </span>
+        </div>
+
+        <!-- 載入中畫面 -->
+        <div id="loadingState" class="py-20 text-center">
+          <div class="inline-block w-10 h-10 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3"></div>
+          <p class="text-sm text-slate-500 font-medium">正在同步載入各專區商品清單...</p>
+        </div>
+
+        <!-- 尚未上架專區提示畫面 -->
+        <div id="pendingZoneState" class="hidden max-w-xl mx-auto my-8 bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 text-center shadow-2xs space-y-3">
+          <div id="pendingZoneIcon" class="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto"></div>
+          <h3 id="pendingZoneTitle" class="text-lg font-extrabold text-slate-800">專區商品整理上架中</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            本專區試算表正在整理上架中，歡迎先逛逛「<strong>教具</strong>」或「<strong>生活用品</strong>」專區，也可加入官方 LINE 詢問最新好物！
+          </p>
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="selectZone('all')" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-bold rounded-xl transition">
+              查看全部已上架商品
+            </button>
+            <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer"
+              class="line-oa-btn px-4 py-2 bg-[#06C755] hover:bg-[#05b34c] text-white text-xs sm:text-sm font-bold rounded-xl transition">
+              官方 LINE 詢問
+            </a>
+          </div>
+        </div>
+
+        <!-- 錯誤畫面 -->
+        <div id="errorState" class="hidden max-w-2xl mx-auto my-8 bg-amber-50 border border-amber-200 rounded-2xl p-6 text-slate-700">
+          <div class="flex items-start gap-3">
+            <div class="text-2xl">⚠️</div>
+            <div class="flex-1 space-y-3">
+              <h2 id="errorTitle" class="font-bold text-lg text-amber-900">無法載入商品清單</h2>
+              <p id="errorMessage" class="text-sm leading-relaxed"></p>
+              <button onclick="manualRefreshAll()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-xl transition">
+                重新嘗試載入
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自適應商品網格（手機2欄、平板3欄、桌機隨側邊欄寬度自動排列） -->
+        <div id="productGrid" class="responsive-product-grid">
+          <!-- 動態生成 -->
+        </div>
+
+        <!-- 無搜尋結果 -->
+        <div id="emptyState" class="hidden py-16 text-center text-slate-500">
+          <p class="text-4xl mb-3">🔍</p>
+          <p class="font-semibold text-slate-700">找不到符合條件的商品</p>
+          <p class="text-sm mt-1">試試看清除搜尋關鍵字或取消篩選條件</p>
+          <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-800 rounded-xl text-sm font-semibold transition">
+            顯示本區全部商品
+          </button>
+        </div>
+      </main>
+
+      <!-- 頁尾（含退換貨須知公告） -->
+      <footer class="bg-white border-t border-slate-200 py-6 sm:py-7 px-4 text-center text-xs text-slate-500 space-y-2 mt-auto">
+        <p class="font-bold text-sm text-slate-800">樂學歡樂賣</p>
+        <p class="font-bold text-rose-600">全館商品售出概不退換,購買前請確認尺寸.款式</p>
+        <p class="text-slate-600 max-w-xl mx-auto leading-relaxed">全館商品有新有舊，無特別標註就是二手物品喔~希望大家可以用銅板價買回自己喜歡的商品</p>
+        <p class="pt-1">
+          訂購與商品詢問請洽：
+          <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="line-oa-btn text-[#06C755] font-bold hover:underline">
+            樂學歡樂賣 LINE 官方帳號 (@661lxdyd)
+          </a>
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== 商品詳情 Modal ==================== -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="closeDetailModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">
+      <div class="grid grid-cols-1 sm:grid-cols-2">
+        <div class="bg-slate-100 aspect-square sm:aspect-auto flex items-center justify-center relative overflow-hidden">
+          <img id="modalImg" src="" alt="" class="w-full h-full object-contain max-h-72 sm:max-h-96 p-2 hidden">
+          <div id="modalNoImg" class="text-slate-400 flex flex-col items-center justify-center p-8">
+            <svg class="w-16 h-16 mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-xs">尚無商品圖片</span>
+          </div>
+        </div>
+        <div class="p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="modalZoneTag" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200"></span>
+                <span id="modalCategory" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700"></span>
+              </div>
+              <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <p id="modalId" class="text-xs text-slate-400 font-mono mb-1"></p>
+            <h3 id="modalTitle" class="text-lg sm:text-xl font-bold text-slate-800 leading-snug"></h3>
+            <p id="modalPrice" class="text-2xl font-extrabold text-orange-600 mt-3"></p>
+            <div class="mt-3 flex flex-wrap gap-2 text-xs">
+              <span id="modalStock" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600"></span>
+              <span id="modalStatus" class="px-2.5 py-1 rounded-lg"></span>
+            </div>
+            <div id="modalNoteBox" class="mt-4 pt-3 border-t border-slate-100 hidden">
+              <p class="text-xs font-semibold text-slate-500 mb-1">商品說明</p>
+              <p id="modalNote" class="text-sm text-slate-600 whitespace-pre-line"></p>
+            </div>
+          </div>
+
+          <div class="pt-2 space-y-2">
+            <input id="modalItemNote" type="text" placeholder="商品備註（選填，如顏色、款式需求）"
+              class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:bg-white transition" />
+            <button id="modalAddBtn"
+              class="w-full py-3 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2">
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 桌機版購物車側邊懸浮展開小標籤（僅桌機側邊收起時顯示） ==================== -->
+  <button id="cartSideMiniTab" type="button" onclick="toggleCart(true)"
+    class="hidden fixed right-0 top-1/2 -translate-y-1/2 z-30 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white pl-2.5 pr-3 py-3.5 rounded-l-2xl shadow-xl border-y border-l border-orange-300 flex-col items-center gap-1.5 transition"
+    title="展開購物車繼續結帳">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
+    </svg>
+    <span class="text-xs font-extrabold [writing-mode:vertical-rl] tracking-widest">購物車</span>
+    <span id="cartSideMiniBadge" class="bg-amber-300 text-slate-900 text-[11px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[22px] text-center">0</span>
+  </button>
+
+  <!-- ==================== 手機／平板專屬底部浮動購物車快捷條（隨捲動常駐畫面下方，免往上滑即可直接結帳） ==================== -->
+  <div id="mobileFloatingCartBar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-amber-200 shadow-[0_-6px_24px_rgba(15,23,42,0.1)] px-3.5 sm:px-5 py-2.5 transition-all duration-200">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <!-- 左側：購物車數量徽章與預估總金額 -->
+      <button type="button" onclick="toggleCart(true)" class="flex items-center gap-2.5 min-w-0 text-left group">
+        <div class="relative w-11 h-11 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0 group-active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span id="mobileFloatingCartCount"
+            class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[11px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[20px] text-center shadow-2xs">
+            0
+          </span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[11px] font-semibold text-slate-500">預估金額</span>
+            <span id="mobileFloatingCartTotal" class="text-base sm:text-lg font-extrabold text-orange-600 truncate">NT$ 0</span>
+          </div>
+          <p id="mobileFloatingCartSub" class="text-[11px] text-slate-500 truncate">購物車目前是空的，快去挑選好物吧！</p>
+        </div>
+      </button>
+
+      <!-- 右側：一鍵打開購物車結帳鈕 -->
+      <button type="button" onclick="toggleCart(true)"
+        class="px-4 sm:px-5 py-2.5 bg-orange-500 hover:bg-orange-600 active:scale-95 text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5 shrink-0">
+        <span id="mobileFloatingCartBtnText">查看購物車</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 右側跨區合併購物車抽屜（含側邊收合鍵 + 上下捲動鈕 + 訂購資訊收合鈕） ==================== -->
+  <div id="cartOverlay" class="fixed inset-0 z-40 bg-slate-900/45 hidden transition-opacity" onclick="collapseCartToSide()"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 h-[100dvh] w-[86vw] sm:w-[88vw] max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+
+    <!-- 左側邊緣突出「側邊收合鍵」：僅在購物車展開時顯示，絕不與右側「購物車」懸浮標籤重疊 -->
+    <button id="cartEdgeCollapseBtn" type="button" onclick="collapseCartToSide()" title="側邊收起購物車，繼續挑選商品"
+      class="hidden absolute -left-9 top-1/2 -translate-y-1/2 z-10 w-9 py-4 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-l-2xl shadow-lg border-y border-l border-orange-300/80 flex-col items-center justify-center gap-1 transition">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+      </svg>
+      <span class="text-[11px] font-extrabold [writing-mode:vertical-rl] tracking-wider leading-none">收起</span>
+    </button>
+
+    <!-- 購物車頂部標題列：含上下快速捲動鈕（上捲 / 下捲）、清空與上方一鍵關閉 -->
+    <div class="px-3.5 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-white">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base">🛒</span>
+        <h2 class="text-sm sm:text-base font-extrabold text-slate-800 truncate">購物車清單</h2>
+        <span id="cartDrawerCount" class="text-xs bg-orange-50 text-orange-700 font-bold px-2 py-0.5 rounded-full shrink-0">0 件</span>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <!-- 購物車上下快速捲動按鈕 -->
+        <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200/80" title="快速上下捲動購物車清單">
+          <button type="button" onclick="scrollCartItems(-240)" title="向上捲動購物車"
+            class="px-2 py-1 text-slate-600 hover:text-orange-600 hover:bg-white rounded-md transition flex items-center gap-0.5 text-[11px] font-bold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/>
+            </svg>
+            <span class="hidden sm:inline">上捲</span>
+          </button>
+          <button type="button" onclick="scrollCartItems(240)" title="向下捲動購物車"
+            class="px-2 py-1 text-slate-600 hover:text-orange-600 hover:bg-white rounded-md transition flex items-center gap-0.5 text-[11px] font-bold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+            </svg>
+            <span class="hidden sm:inline">下捲</span>
+          </button>
+        </div>
+
+        <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg hover:bg-rose-50 transition">清空</button>
+
+        <!-- 保留上方一鍵關閉鈕 -->
+        <button onclick="toggleCart(false)" title="一鍵關閉購物車"
+          class="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 購物車清單新增一欄：滿100有送小禮物喔 -->
+    <div id="cartGiftPromoBanner" class="px-3.5 sm:px-5 py-2 bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border-b border-rose-200/80 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base shrink-0">🎁</span>
+        <p id="cartGiftPromoText" class="text-xs font-extrabold text-rose-800 leading-snug">
+          滿100有送小禮物喔！還差 NT$ 100 即可挑選
+        </p>
+      </div>
+      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white text-rose-600 border border-rose-200 shrink-0 shadow-2xs">
+        送完為止
+      </span>
+    </div>
+
+    <!-- 購物車商品列表（可滑順上下捲動 + 懸浮上下捲動快捷鈕） -->
+    <div class="relative flex-1 min-h-0 flex flex-col">
+      <div id="cartItems" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-2.5 scroll-smooth">
+        <!-- 動態生成 -->
+      </div>
+
+      <!-- 購物車右下角懸浮快速上下捲動鈕（當商品多時更順手） -->
+      <div id="cartFloatingScrollBtns" class="hidden absolute right-3 bottom-3 z-10 flex flex-col gap-1.5">
+        <button type="button" onclick="scrollCartToEdge('top')" title="捲動至最上方"
+          class="w-8 h-8 rounded-full bg-white/95 hover:bg-orange-50 text-slate-600 hover:text-orange-600 border border-slate-200 shadow-md flex items-center justify-center transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/>
+          </svg>
+        </button>
+        <button type="button" onclick="scrollCartToEdge('bottom')" title="捲動至最下方"
+          class="w-8 h-8 rounded-full bg-white/95 hover:bg-orange-50 text-slate-600 hover:text-orange-600 border border-slate-200 shadow-md flex items-center justify-center transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 訂購資訊與結帳按鈕（保留收合鈕，讓客人可自由展開或收合填寫區以瀏覽更多商品） -->
+    <div class="border-t border-slate-200 p-3.5 sm:p-5 bg-slate-50 space-y-2.5 shrink-0">
+      <!-- 訂購資訊標題與收合開關 -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="toggleCartBuyerSection()"
+          class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 hover:text-orange-600 transition min-w-0">
+          <span class="shrink-0">📝 訂購人資料填寫</span>
+          <span id="cartBuyerMiniPreview" class="hidden text-[11px] font-medium text-slate-500 truncate max-w-[130px]"></span>
+        </button>
+        <button type="button" id="cartBuyerCollapseBtn" onclick="toggleCartBuyerSection()"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-orange-300 text-xs font-bold text-slate-600 hover:text-orange-600 transition shadow-2xs shrink-0">
+          <span id="cartBuyerCollapseText">收合欄位</span>
+          <svg id="cartBuyerCollapseIcon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 可收合的訂購人輸入區塊 -->
+      <div id="cartBuyerFormSection" class="space-y-2 transition-all">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="buyerName" class="block text-xs font-bold text-slate-700 mb-1">
+              訂購人：<span class="text-rose-500">*</span>
+            </label>
+            <input id="buyerName" type="text" placeholder="請輸入姓名（必填）" oninput="clearBuyerError('buyerName')"
+              class="w-full px-3 py-1.5 sm:py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 transition">
+          </div>
+          <div>
+            <label for="buyerPhone" class="block text-xs font-bold text-slate-700 mb-1">
+              聯絡電話：<span class="text-rose-500">*</span>
+            </label>
+            <input id="buyerPhone" type="tel" placeholder="請輸入電話（必填）" oninput="clearBuyerError('buyerPhone')"
+              class="w-full px-3 py-1.5 sm:py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 transition">
+          </div>
+        </div>
+        <div>
+          <label for="buyerNote" class="block text-xs font-bold text-slate-700 mb-1">
+            備註：
+          </label>
+          <input id="buyerNote" type="text" placeholder="選填（其他需求說明）"
+            class="w-full px-3 py-1.5 sm:py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 transition">
+        </div>
+      </div>
+
+      <p id="buyerValidationMsg" class="text-xs font-semibold text-rose-600 hidden">
+        ⚠️ 請先填寫「訂購人」與「聯絡電話」才能進行結帳！
+      </p>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+        <div>
+          <p class="text-xs text-slate-500">預估總金額</p>
+          <p id="cartTotalNote" class="text-[11px] text-amber-600 hidden">※ 含未標價品項，實際金額以確認為準</p>
+        </div>
+        <p id="cartTotal" class="text-xl sm:text-2xl font-extrabold text-orange-600">NT$ 0</p>
+      </div>
+
+      <div class="space-y-1.5 pt-0.5">
+        <p class="text-[11px] font-semibold text-slate-500 text-center">請選擇結帳方式</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openCheckoutModal('cod')"
+            class="py-2.5 sm:py-3 px-3 bg-white border-2 border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            <span>🤝</span> 取貨付款
+          </button>
+          <button onclick="openCheckoutModal('transfer')"
+            class="py-2.5 sm:py-3 px-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>🏦</span> 轉帳取貨
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== 結帳視窗 Modal（取貨付款 / 轉帳取貨） ==================== -->
+  <div id="checkoutModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4" onclick="closeCheckoutModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">
+      <!-- 頂部標題 -->
+      <div class="sticky top-0 bg-white px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between z-10">
+        <div class="flex items-center gap-2.5">
+          <div id="checkoutHeaderIcon" class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-lg">
+            🏦
+          </div>
+          <div>
+            <h3 id="checkoutModalTitle" class="text-base sm:text-lg font-extrabold text-slate-800">轉帳取貨結帳確認</h3>
+            <p id="checkoutModalSubtitle" class="text-xs text-slate-500">請確認取貨地點與時段，送出訂單通知官方以取得轉帳資訊</p>
+          </div>
+        </div>
+        <button onclick="closeCheckoutModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 結帳表單主畫面 -->
+      <div id="checkoutFormView" class="p-5 sm:p-6 space-y-5">
+        <div id="liffDirectBadge" class="hidden bg-[#06C755]/10 border border-[#06C755]/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-emerald-900 font-semibold">
+          <span>⚡</span>
+          <span>已連線 LINE 快捷點單：按下綠色按鈕將直接把訂單發送至官方 LINE 聊天室！</span>
+        </div>
+
+        <!-- 結帳方式快速切換列 -->
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl text-xs font-bold">
+          <button id="switchCodBtn" onclick="switchCheckoutMode('cod')"
+            class="py-2 rounded-lg transition text-slate-600 hover:text-slate-900">
+            🤝 取貨付款
+          </button>
+          <button id="switchTransferBtn" onclick="switchCheckoutMode('transfer')"
+            class="py-2 rounded-lg transition bg-white text-orange-600 shadow-2xs">
+            🏦 轉帳取貨
+          </button>
+        </div>
+
+        <!-- 應付總金額卡片 -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-orange-200 rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold text-orange-800">本次應付總金額</p>
+            <p id="checkoutAmount" class="text-2xl sm:text-3xl font-extrabold text-orange-600 mt-0.5">NT$ 0</p>
+            <p id="checkoutUnpricedNote" class="text-[11px] text-amber-700 mt-1 hidden">※ 含私訊詢價品項，實際金額以官方 LINE 確認為準</p>
+          </div>
+          <button type="button" onclick="copyAmount()" class="px-3 py-1.5 bg-white hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-semibold transition shrink-0">
+            複製金額
+          </button>
+        </div>
+
+        <!-- 滿額贈送小禮物活動欄位 -->
+        <div id="giftPromoCard" class="bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-300 rounded-2xl p-4 space-y-3 transition shadow-2xs">
+          <div class="flex items-start gap-3">
+            <span class="w-10 h-10 rounded-xl bg-white border border-rose-200 flex items-center justify-center text-lg shadow-2xs shrink-0">🎁</span>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h4 id="giftPromoTitle" class="text-sm sm:text-base font-extrabold text-rose-900 leading-snug">滿 100 元贈送小禮物活動</h4>
+                  <p id="giftPromoSubCount" class="hidden text-xs font-extrabold text-rose-600"></p>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-600 text-white shadow-2xs shrink-0">
+                  ⏳ 送完為止
+                </span>
+              </div>
+              <p id="giftPromoStatusText" class="text-xs text-rose-700 font-semibold leading-relaxed">滿 100 元即可免費挑選小禮物喔！</p>
+              <div class="bg-white/85 border border-rose-200/80 rounded-lg px-2.5 py-1 text-[11px] font-bold text-rose-800">
+                📢 活動備註：小禮物數量有限，送完為止
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button id="claimGiftBtn" type="button" onclick="handleGiftPromoBtnClick()"
+              class="w-full py-2.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center justify-center gap-1 text-center">
+              🎁 滿100元會有小禮物喔
+            </button>
+            <button type="button" onclick="continueShoppingFromCheckout()"
+              class="w-full py-2.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold bg-white hover:bg-orange-50 text-orange-600 border border-orange-300 transition flex items-center justify-center gap-1 shadow-2xs text-center">
+              🛍️ 繼續挑選
+            </button>
+          </div>
+        </div>
+
+        <!-- 轉帳取貨說明（已去除銀行帳號等資訊，改為通知官方已下單以取得轉帳資訊） -->
+        <div id="transferBankSection" class="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-sm font-bold text-sky-950 flex items-center gap-1.5">
+              <span>🏦</span> 轉帳取貨流程說明
+            </h4>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200 shrink-0">官方 LINE 提供帳號</span>
+          </div>
+          <p class="text-xs sm:text-[13px] text-sky-900 leading-relaxed">
+            為確保商品庫存保留與核對金額，請先點擊下方「<strong>通知官方已下單，取得轉帳資訊</strong>」傳送訂單至官方 LINE，客服人員確認商品後將立即提供轉帳匯款帳號給您！
+          </p>
+        </div>
+
+        <!-- 取貨付款說明（僅「取貨付款」顯示） -->
+        <div id="codInfoSection" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
+          <h4 class="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+            <span>🤝</span> 取貨付款說明
+          </h4>
+          <p class="text-xs text-emerald-800 leading-relaxed">
+            您選擇的是「<strong>取貨付款</strong>」，無需事先匯款。請選擇下方取貨地點與時段，並傳送訂單至官方 LINE 為您保留商品！
+          </p>
+        </div>
+
+        <!-- 取貨地點選擇 -->
+        <div class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4 space-y-2.5">
+          <p class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span>📍</span> 請選擇取貨地點
+          </p>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <label class="flex items-start gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupLocation" value="樂學補習班櫃檯(澎湖縣馬公市西文里新店北路67號)" checked class="mt-0.5 text-orange-500 focus:ring-orange-400">
+              <div>
+                <span class="font-bold text-slate-800 block">樂學補習班櫃檯</span>
+                <span class="text-xs text-slate-500">澎湖縣馬公市西文里新店北路67號</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupLocation" value="山水樂樂窩民宿前方空地(澎湖縣馬公市山水里55-61號)" class="mt-0.5 text-orange-500 focus:ring-orange-400">
+              <div>
+                <span class="font-bold text-slate-800 block">山水樂樂窩民宿前方空地</span>
+                <span class="text-xs text-slate-500">澎湖縣馬公市山水里55-61號</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 取貨時間選擇 -->
+        <div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-4 space-y-2.5">
+          <p class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span>🕒</span> 請選擇取貨時間
+          </p>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <label class="flex items-center gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupTime" value="星期一.三.四.五 13：30~18：00" checked class="text-orange-500 focus:ring-orange-400">
+              <span class="font-medium text-slate-700">星期一.三.四.五 13：30~18：00</span>
+            </label>
+            <label class="flex items-center gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupTime" value="星期二 16：30~18：00" class="text-orange-500 focus:ring-orange-400">
+              <span class="font-medium text-slate-700">星期二 16：30~18：00</span>
+            </label>
+            <label class="flex items-center gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupTime" value="星期六.星期日：官line另約時間" class="text-orange-500 focus:ring-orange-400">
+              <span class="font-medium text-slate-700">星期六.星期日：官line另約時間</span>
+            </label>
+            <label class="flex items-center gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
+              <input type="radio" name="pickupTime" value="上述時間都不行，與官方另約時間" class="text-orange-500 focus:ring-orange-400">
+              <span class="font-medium text-slate-700">上述時間都不行，與官方另約時間</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 訂單明細摘要 -->
+        <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-800">📋 訂單明細摘要</span>
+              <span id="checkoutItemCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700"></span>
+            </div>
+            <span id="checkoutBuyerInfo" class="text-xs font-medium text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200/80"></span>
+          </div>
+          <div id="checkoutBuyerNoteRow" class="hidden text-xs text-slate-600 bg-amber-50/80 border border-amber-200/70 rounded-xl px-3 py-2"></div>
+          <div id="checkoutSummaryList" class="divide-y divide-slate-200/80 max-h-64 overflow-y-auto pr-1">
+            <!-- 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 底部操作按鈕 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button id="copyOrderActionBtn" onclick="copyCheckoutOrder()"
+            class="py-3 px-4 bg-white border border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+            複製訂單明細
+          </button>
+          <button id="lineOrderActionBtn" onclick="confirmOrderToLine()"
+            class="py-3 px-4 bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-60 text-white rounded-xl font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+            </svg>
+            <span id="lineOrderActionText" class="leading-tight text-center">通知官方已下單，取得轉帳資訊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 滿額小禮物專屬挑選頁面 -->
+      <div id="giftSelectionView" class="hidden p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="backFromGiftSelection()"
+            class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-orange-600 bg-slate-100 hover:bg-orange-50 px-3 py-1.5 rounded-xl transition">
+            ← 返回修改結帳資訊
+          </button>
+          <span id="giftSelectionTierBadge" class="text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">
+            🎉 已達贈禮資格
+          </span>
+        </div>
+
+        <div class="bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 id="giftSelectionGuideTitle" class="text-base font-extrabold text-rose-950 flex items-center gap-1.5">
+              <span>🎁</span> 請選擇免費小禮物
+            </h4>
+            <span id="giftSelectedCountBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white text-rose-600 border border-rose-200 shadow-2xs">
+              已選 0 / 1 個
+            </span>
+          </div>
+          <p id="giftSelectionGuideDesc" class="text-xs text-rose-800 leading-relaxed">
+            可任選喜歡的小禮物（支援同款多選或不同款搭配），選好後按下方按鈕即完成結帳並通知官方 LINE！
+          </p>
+          <div class="bg-white/90 border border-rose-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold text-rose-700">
+            <span>⏳ 贈品數量有限，送完為止</span>
+            <span class="text-[11px] font-bold text-rose-500">依實際現場庫存為準</span>
+          </div>
+        </div>
+
+        <div id="giftOptionsGrid" class="space-y-2.5">
+          <!-- 由 JS 動態生成 -->
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <button id="confirmGiftCheckoutBtn" type="button" onclick="confirmGiftAndCheckout()"
+            class="w-full py-3.5 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <span>🎁</span>
+            <span id="confirmGiftCheckoutBtnText">確認小禮物並通知官方已下單，取得轉帳資訊</span>
+          </button>
+
+          <button type="button" onclick="skipGiftAndCheckout()"
+            class="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-600 hover:text-slate-800 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            <span>直接結帳，不用小禮物</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 電腦版／手機版送出後專屬確認畫面 -->
+      <div id="desktopOrderSuccessView" class="hidden p-5 sm:p-6 space-y-5">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
+          <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center text-2xl mx-auto shadow-xs">
+            ✓
+          </div>
+          <h4 id="desktopSuccessTitleText" class="text-lg font-extrabold text-emerald-950">✅ 已通知官方！訂單已成功送出</h4>
+          <p class="text-xs font-mono font-bold text-emerald-800 bg-white/90 inline-block px-3 py-1 rounded-full border border-emerald-200">
+            訂單編號：<span id="desktopSuccessOrderId"></span>
+          </p>
+          <p id="desktopSuccessDescText" class="text-xs text-emerald-800 leading-relaxed pt-1">
+            已通知官方並為您自動開啟官方 LINE 視窗！您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。
+          </p>
+          <p id="desktopSuccessTransferHint" class="hidden text-xs font-bold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-left leading-relaxed mt-2">
+            🏦 您選擇「轉帳取貨」，請直接於剛開啟的官方 LINE 視窗貼上訂單明細，官方人員將回覆您轉帳資訊！
+          </p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs sm:text-sm text-slate-700">
+          <p class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span>💬</span> 如何通知官方已下單並取得轉帳資訊？
+          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            若瀏覽器阻擋自動開啟新分頁，請點擊下方連結開啟官方 LINE 視窗，或搜尋官方帳號 ID 並直接貼上剛剛複製好的訂單明細傳送給我們：
+          </p>
+          <div class="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-xl border border-slate-200">
+            <div>
+              <span class="text-[11px] text-slate-400 block">樂學歡樂賣官方 LINE ID</span>
+              <span class="font-mono font-extrabold text-base text-[#06C755]">@661lxdyd</span>
+            </div>
+            <button onclick="copyLineOaId()" class="px-3 py-1.5 bg-[#06C755]/10 hover:bg-[#06C755]/20 text-[#06C755] rounded-lg text-xs font-bold transition">
+              複製官方 ID
+            </button>
+          </div>
+          <div class="pt-1">
+            <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer"
+              class="line-oa-btn w-full py-2.5 px-4 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-1.5">
+              <span>💬</span>
+              <span>點此開啟官方 LINE 連結 →</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button onclick="copyCheckoutOrder()"
+            class="py-3 px-4 bg-white border border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            再次複製訂單明細
+          </button>
+          <button onclick="finishDesktopOrder()"
+            class="py-3 px-4 bg-slate-900 hover:bg-orange-500 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-1.5">
+            完成並開始下一筆訂購
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 電腦版未喚醒 LINE 備援提示 Modal（含 QR Code 與複製功能） ==================== -->
+  <div id="lineFallbackModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4" onclick="closeLineFallbackModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-emerald-100 overflow-hidden animate-[fadeIn_0.2s_ease-out]" onclick="event.stopPropagation()">
+      <!-- 頂部標題列 -->
+      <div class="bg-gradient-to-r from-[#06C755] to-emerald-500 px-5 py-4 flex items-center justify-between text-white">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+              <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold leading-tight">請使用手機掃碼或手動開啟 LINE</h3>
+            <p class="text-[11px] text-white/90">未偵測到電腦版 LINE 自動開啟</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeLineFallbackModal()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" title="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 內容區 -->
+      <div class="p-5 sm:p-6 space-y-4">
+        <p id="lineFallbackDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed text-center">
+          若您的電腦尚未安裝桌面版 LINE，請拿起手機開啟 LINE 掃描下方行動條碼加入好友，或複製連結／官方 ID 傳送訊息！
+        </p>
+
+        <!-- QR Code 區塊 -->
+        <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 flex flex-col items-center justify-center space-y-2">
+          <div class="bg-white p-2.5 rounded-2xl border border-emerald-200 shadow-2xs">
+            <img id="lineFallbackQrImg"
+              src="https://qr-official.line.me/gs/M_661lxdyd_GW.png"
+              onerror="this.onerror=null;this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=06C755&data=' + encodeURIComponent('https://lin.ee/v7rBInL');"
+              alt="樂學歡樂賣官方 LINE QR Code"
+              class="w-40 h-40 object-contain" />
+          </div>
+          <div class="text-center">
+            <span class="text-xs font-extrabold text-slate-800 block">樂學歡樂賣 官方 LINE</span>
+            <span class="font-mono text-sm font-extrabold text-[#06C755]">ID：@661lxdyd</span>
+          </div>
+        </div>
+
+        <!-- 若有帶入訂單文字的專屬提示 -->
+        <div id="lineFallbackOrderNotice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+          <p class="font-bold">📋 已為您自動複製完整訂單明細！</p>
+          <p class="text-amber-800 leading-relaxed">手機掃碼加入官方帳號後，直接在對話框「貼上」即可送出訂單。</p>
+        </div>
+
+        <!-- 複製操作按鈕區 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="copyLineOaId()"
+            class="py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+            <span>📋</span>
+            <span>複製官方 ID</span>
+          </button>
+          <button type="button" id="copyLineFallbackLinkBtn" onclick="copyLineFallbackLink()"
+            class="py-2.5 px-3 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+            <span>🔗</span>
+            <span>複製官方連結</span>
+          </button>
+        </div>
+
+        <!-- 底部按鈕：直接開網頁版或關閉 -->
+        <div class="pt-1 flex items-center gap-2.5">
+          <a id="lineFallbackDirectAnchor" href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer"
+            class="flex-1 py-2.5 px-3 bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl font-bold text-xs text-center transition">
+            仍要開啟網頁版 →
+          </a>
+          <button type="button" onclick="closeLineFallbackModal()"
+            class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs sm:text-sm transition">
+            我知道了
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-sm px-5 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+  </div>
+
+  <script>
+    // ==================== 基本與官方聯絡設定 ====================
+    const LINE_OA_URL = "https://lin.ee/v7rBInL";
+    const LINE_OA_ID = "@661lxdyd";
+    const LIFF_ID = "2012935572-cSZlHSkz";
+    // ★ 請將下方引號內的文字，替換成您重新部署的新 Google Apps Script 網頁應用程式網址（結尾為 /exec）
+    const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxlrrbgm6lACtMk89X77rhmb6dCCFs0k2n9qsG0brJgNGKNFzdfcZLRnm9EJKVvWdU/exec";
+    const STORE_NAME = "樂學歡樂賣";
+
+    // ==================== 四大商品專區設定 ====================
+    const ZONES = [
+      {
+        key: "teaching",
+        name: "教具",
+        icon: "🧸",
+        desc: "益智教具、桌遊、操作學習用品銅板價精選",
+        csvUrl: ""
+      },
+      {
+        key: "daily",
+        name: "生活用品",
+        icon: "🏡",
+        desc: "居家實用小物、日常好物銅板價出清",
+        csvUrl: ""
+      },
+      {
+        key: "women",
+        name: "女性用品",
+        icon: "🎀",
+        desc: "女性專屬質感小物與日常用品專區",
+        csvUrl: ""
+      },
+      {
+        key: "other",
+        name: "其他",
+        icon: "🎁",
+        desc: "各類驚喜雜貨與綜合銅板好物專區",
+        csvUrl: ""
+      }
+    ];
+
+    // ==================== 可愛專屬圖示產生器 ====================
+    function getZoneCuteSvg(zoneKey, sizeClass = "w-4 h-4") {
+      switch (zoneKey) {
+        case "all":
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none">
+              <path d="M4 15.5a8 8 0 0 1 16 0" stroke="#fb7185" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M6.8 15.5a5.2 5.2 0 0 1 10.4 0" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M9.6 15.5a2.4 2.4 0 0 1 4.8 0" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="5" cy="17" r="2.4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+              <circle cx="19" cy="17" r="2.4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+              <path d="M19.5 4.2l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6.6-1.3z" fill="#f59e0b"/>
+            </svg>`;
+        case "teaching":
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none">
+              <rect x="3.5" y="11" width="8" height="8" rx="2" fill="#fde68a" stroke="#f59e0b" stroke-width="1.6"/>
+              <rect x="12.5" y="11" width="8" height="8" rx="2" fill="#bae6fd" stroke="#0284c7" stroke-width="1.6"/>
+              <rect x="8" y="4" width="8" height="7.5" rx="2" fill="#fecdd3" stroke="#e11d48" stroke-width="1.6"/>
+              <circle cx="7.5" cy="15" r="1" fill="#d97706"/>
+              <circle cx="16.5" cy="15" r="1" fill="#0369a1"/>
+              <path d="M12 6.1l.5 1 1.1.2-.8.8.2 1.1-1-.5-1 .5.2-1.1-.8-.8 1.1-.2.5-1z" fill="#e11d48"/>
+            </svg>`;
+        case "daily":
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none">
+              <path d="M4 11.2L12 4.5l8 6.7" stroke="#f97316" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6.2 10.5V18.5a1.5 1.5 0 0 0 1.5 1.5h8.6a1.5 1.5 0 0 0 1.5-1.5v-8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M12 16.6s-2.6-1.6-2.6-3.2a1.5 1.5 0 0 1 2.6-1 1.5 1.5 0 0 1 2.6 1c0 1.6-2.6 3.2-2.6 3.2z" fill="#fb7185"/>
+            </svg>`;
+        case "women":
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="7.2" r="2.7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5"/>
+              <circle cx="16.6" cy="10.5" r="2.7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5"/>
+              <circle cx="14.8" cy="15.8" r="2.7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5"/>
+              <circle cx="9.2" cy="15.8" r="2.7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5"/>
+              <circle cx="7.4" cy="10.5" r="2.7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5"/>
+              <circle cx="12" cy="12" r="2.5" fill="#fde047" stroke="#eab308" stroke-width="1.4"/>
+            </svg>`;
+        default:
+          return `
+            <svg class="${sizeClass} shrink-0" viewBox="0 0 24 24" fill="none">
+              <rect x="4.5" y="10" width="15" height="9.5" rx="2" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.6"/>
+              <rect x="3.5" y="7" width="17" height="3.5" rx="1.2" fill="#fde68a" stroke="#d97706" stroke-width="1.6"/>
+              <path d="M12 7v12.5" stroke="#f59e0b" stroke-width="2"/>
+              <path d="M12 7c-1.5-2.5-4.2-2.5-4.2-.8 0 1.2 2.2 1.3 4.2.8zm0 0c1.5-2.5 4.2-2.5 4.2-.8 0 1.2-2.2 1.3-4.2.8z" fill="#fb7185" stroke="#e11d48" stroke-width="1.3"/>
+            </svg>`;
+      }
+    }
+
+    function getCategoryCuteIcon(cat) {
+      const text = String(cat || "").trim();
+      if (!text || text === "全部分類") return "🌈";
+      if (/桌遊|遊戲|撲克|卡牌|棋/.test(text)) return "🎲";
+      if (/拼圖|積木|益智|操作|建構/.test(text)) return "🧩";
+      if (/繪本|故事|書|閱讀|國語|語文|識字|注音/.test(text)) return "📚";
+      if (/數學|算數|邏輯|幾何|數字/.test(text)) return "🔢";
+      if (/英文|美語|字母|abc|english/i.test(text)) return "🔤";
+      if (/科學|自然|實驗|探索|生物/.test(text)) return "🔬";
+      if (/美術|畫|手作|勞作|黏土|貼紙|美勞/.test(text)) return "🎨";
+      if (/音樂|樂器|節奏|唱/.test(text)) return "🎵";
+      if (/文具|筆|本|夾|尺|筆記/.test(text)) return "✏️";
+      if (/娃娃|玩偶|公仔|玩具|布偶/.test(text)) return "🧸";
+      if (/運動|球|戶外|跳繩/.test(text)) return "⚽";
+      if (/廚房|餐具|杯|碗|盤|水壺|便當/.test(text)) return "🍽️";
+      if (/收納|盒|籃|袋|整理/.test(text)) return "🧺";
+      if (/清潔|衛生|浴室|毛巾|洗衣/.test(text)) return "🫧";
+      if (/居家|佈置|燈|枕|生活|日用/.test(text)) return "🏡";
+      if (/保養|美妝|化妝|護膚|面膜|口紅/.test(text)) return "💄";
+      if (/飾品|髮飾|耳環|項鍊|手鍊|蝴蝶結/.test(text)) return "🎀";
+      if (/包|皮夾|零錢包|提袋/.test(text)) return "👜";
+      if (/衣|服|裙|褲|襪|帽|圍巾/.test(text)) return "👗";
+      if (/香氛|精油|蠟燭|擴香/.test(text)) return "🕯️";
+      if (/3c|電子|線|手機|耳機/i.test(text)) return "📱";
+      if (/食品|零食|點心|茶|咖啡/.test(text)) return "🍪";
+      return "🍀";
+    }
+
+    // ==================== 應用程式狀態 ====================
+    let allProducts = [];
+    let liveGasZoneKeys = new Set();
+    let zoneStatus = {};
+    let selectedZone = "all";
+    let selectedCategory = "全部分類";
+    let selectedPriceRange = "";
+    let expandedZones = {
+      teaching: true,
+      daily: false,
+      women: false,
+      other: false
+    };
+    let isDesktopSidebarCollapsed = false;
+    let sidebarCurrentWidth = 256;
+    let isCartBuyerCollapsed = false;
+    let isCartSideCollapsed = false;
+    let cart = [];
+    let currentCheckoutMode = "transfer";
+    let currentCheckoutTotal = 0;
+    let isFreeGiftClaimed = false;
+    let selectedGiftCounts = {};
+    const FREE_GIFT_MIN_THRESHOLD = 100;
+    const FREE_GIFT_OPTIONS = [
+      { id: "gift_stationery", icon: "✏️", title: "實用文具小物", minAmount: 100 },
+      { id: "gift_sticker", icon: "🧸", title: "童趣貼紙 / 小卡包", minAmount: 100 },
+      { id: "gift_toy", icon: "🎲", title: "迷你小玩具", minAmount: 200 },
+      { id: "gift_daily", icon: "🧼", title: "居家生活小物", minAmount: 300 }
+    ];
+    let currentOrderId = "";
+    let lastSubmittedOrderText = "";
+    let syncedOrderIds = new Set();
+    let isLiveCatalogSyncing = false;
+    let isManualRefreshing = false;
+    let lastCatalogDigest = "";
+    let autoRetryAttempted = false;
+
+    let isLiffReady = false;
+    let isInLineClient = false;
+    let customerLineName = "";
+
+    try {
+      const savedCart = localStorage.getItem("lexue_fun_shop_cart_v1");
+      if (savedCart) cart = JSON.parse(savedCart);
+      const savedWidth = parseInt(localStorage.getItem("lexue_sidebar_width_v1"), 10);
+      if (savedWidth >= 185 && savedWidth <= 360) {
+        sidebarCurrentWidth = savedWidth;
+      }
+    } catch (e) {
+      cart = [];
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem("lexue_fun_shop_cart_v1", JSON.stringify(cart));
+      } catch (e) {}
+    }
+
+    // ==================== 統一清空購物車與所有訂購人表單資料（讓下一筆重新來過） ====================
+    function resetOrderAndCartState() {
+      window.pendingMobileOrderPayload = null;
+      cart = [];
+      try {
+        localStorage.removeItem("lexue_fun_shop_cart_v1");
+      } catch (e) {
+        saveCart();
+      }
+
+      // 清空訂購人輸入框
+      const buyerNameEl = document.getElementById("buyerName");
+      const buyerPhoneEl = document.getElementById("buyerPhone");
+      const buyerNoteEl = document.getElementById("buyerNote");
+
+      if (buyerNameEl) {
+        buyerNameEl.value = "";
+        buyerNameEl.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+      }
+      if (buyerPhoneEl) {
+        buyerPhoneEl.value = "";
+        buyerPhoneEl.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+      }
+      if (buyerNoteEl) buyerNoteEl.value = "";
+
+      document.getElementById("buyerValidationMsg")?.classList.add("hidden");
+
+      // 重設取貨地點與取貨時間為第一個預設選項
+      const firstLocationRadio = document.querySelector('input[name="pickupLocation"]');
+      if (firstLocationRadio) firstLocationRadio.checked = true;
+      const firstTimeRadio = document.querySelector('input[name="pickupTime"]');
+      if (firstTimeRadio) firstTimeRadio.checked = true;
+
+      // 重設小禮物與訂單暫存變數
+      isFreeGiftClaimed = false;
+      selectedGiftCounts = {};
+      currentCheckoutTotal = 0;
+      currentOrderId = "";
+
+      // 若訂購人區塊處於收合狀態，同步更新預覽提示字
+      const miniPreview = document.getElementById("cartBuyerMiniPreview");
+      if (miniPreview && isCartBuyerCollapsed) {
+        miniPreview.textContent = "(尚未填寫)";
+      }
+
+      renderCart(true);
+      renderProducts();
+    }
+
+    // ==================== 價格區間關鍵標籤切換 ====================
+    function togglePriceRangeFilter(rangeKey) {
+      selectedPriceRange = selectedPriceRange === rangeKey ? "" : rangeKey;
+      updatePriceRangePillsUI();
+      renderProducts();
+    }
+
+    function updatePriceRangePillsUI() {
+      const pills = document.querySelectorAll(".price-range-pill");
+      pills.forEach(btn => {
+        const key = btn.dataset.priceRange;
+        const isActive = selectedPriceRange === key;
+        btn.className = isActive
+          ? "price-range-pill py-2 px-1 sm:px-3 rounded-xl border-2 border-orange-500 bg-orange-500 text-white shadow-xs text-[11px] sm:text-xs md:text-sm font-extrabold transition flex items-center justify-center gap-1 text-center truncate"
+          : "price-range-pill py-2 px-1 sm:px-3 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-100 text-[11px] sm:text-xs md:text-sm font-bold transition flex items-center justify-center gap-1 text-center truncate";
+      });
+    }
+
+    // ==================== 左側專區欄寬窄調整與收合功能 ====================
+    function applySidebarWidth(widthPx, save = true) {
+      const clamped = Math.max(185, Math.min(360, Math.round(widthPx)));
+      sidebarCurrentWidth = clamped;
+      document.documentElement.style.setProperty("--sidebar-width", `${clamped}px`);
+      if (save) {
+        try {
+          localStorage.setItem("lexue_sidebar_width_v1", String(clamped));
+        } catch (e) {}
+      }
+      updateSidebarWidthButtonsUI();
+    }
+
+    function updateSidebarWidthButtonsUI() {
+      const btns = document.querySelectorAll("[data-width-preset]");
+      btns.forEach(btn => {
+        const preset = btn.dataset.widthPreset;
+        let isActive = false;
+        if (preset === "narrow" && sidebarCurrentWidth <= 215) isActive = true;
+        else if (preset === "normal" && sidebarCurrentWidth > 215 && sidebarCurrentWidth <= 280) isActive = true;
+        else if (preset === "wide" && sidebarCurrentWidth > 280) isActive = true;
+
+        btn.className = isActive
+          ? "px-1.5 py-0.5 text-[11px] font-bold rounded-md transition bg-white text-orange-600 shadow-2xs"
+          : "px-1.5 py-0.5 text-[11px] font-bold rounded-md transition text-slate-500 hover:text-orange-600";
+      });
+    }
+
+    function setSidebarWidthPreset(preset) {
+      if (isDesktopSidebarCollapsed) {
+        isDesktopSidebarCollapsed = false;
+        document.getElementById("sidebarTitleText")?.classList.remove("hidden");
+        document.getElementById("sidebarWidthBtns")?.classList.remove("hidden");
+        document.getElementById("sidebarFooterCard")?.classList.remove("hidden");
+        document.getElementById("sidebarCollapseIcon")?.classList.remove("rotate-180");
+      }
+      const map = { narrow: 200, normal: 256, wide: 310 };
+      const targetWidth = map[preset] || 256;
+      applySidebarWidth(targetWidth, true);
+      renderZoneNavigation();
+      const labelMap = { narrow: "窄版（顯示更多商品）", normal: "標準寬度", wide: "寬版（完整分類名稱）" };
+      showToast(`已切換左側選單為：${labelMap[preset]}`);
+    }
+
+    function toggleDesktopSidebar() {
+      isDesktopSidebarCollapsed = !isDesktopSidebarCollapsed;
+      const titleText = document.getElementById("sidebarTitleText");
+      const widthBtns = document.getElementById("sidebarWidthBtns");
+      const footerCard = document.getElementById("sidebarFooterCard");
+      const collapseIcon = document.getElementById("sidebarCollapseIcon");
+
+      if (isDesktopSidebarCollapsed) {
+        document.documentElement.style.setProperty("--sidebar-width", "68px");
+        titleText?.classList.add("hidden");
+        widthBtns?.classList.add("hidden");
+        footerCard?.classList.add("hidden");
+        collapseIcon?.classList.add("rotate-180");
+      } else {
+        document.documentElement.style.setProperty("--sidebar-width", `${sidebarCurrentWidth}px`);
+        titleText?.classList.remove("hidden");
+        widthBtns?.classList.remove("hidden");
+        footerCard?.classList.remove("hidden");
+        collapseIcon?.classList.remove("rotate-180");
+      }
+      renderZoneNavigation();
+    }
+
+    function initSidebarResizer() {
+      const handle = document.getElementById("sidebarResizeHandle");
+      const sidebar = document.getElementById("desktopSidebar");
+      if (!handle || !sidebar) return;
+
+      let startX = 0;
+      let startWidth = sidebarCurrentWidth;
+
+      const onMouseMove = (e) => {
+        const delta = e.clientX - startX;
+        applySidebarWidth(startWidth + delta, false);
+      };
+
+      const onMouseUp = () => {
+        sidebar.classList.remove("is-resizing");
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+        applySidebarWidth(sidebarCurrentWidth, true);
+      };
+
+      handle.addEventListener("mousedown", (e) => {
+        if (isDesktopSidebarCollapsed) return;
+        e.preventDefault();
+        startX = e.clientX;
+        startWidth = sidebarCurrentWidth;
+        sidebar.classList.add("is-resizing");
+        document.addEventListener("mousemove", onMouseMove);
+        document.addEventListener("mouseup", onMouseUp);
+      });
+    }
+
+    // ==================== 購物車上下捲動、側邊收合與訂購資訊收合 ====================
+    function scrollCartItems(offsetY) {
+      const listEl = document.getElementById("cartItems");
+      if (!listEl) return;
+      listEl.scrollBy({ top: offsetY, behavior: "smooth" });
+    }
+
+    function scrollCartToEdge(edge) {
+      const listEl = document.getElementById("cartItems");
+      if (!listEl) return;
+      listEl.scrollTo({
+        top: edge === "top" ? 0 : listEl.scrollHeight,
+        behavior: "smooth"
+      });
+    }
+
+    function toggleCartBuyerSection(forceState) {
+      isCartBuyerCollapsed = typeof forceState === "boolean" ? forceState : !isCartBuyerCollapsed;
+      const formSec = document.getElementById("cartBuyerFormSection");
+      const btnText = document.getElementById("cartBuyerCollapseText");
+      const btnIcon = document.getElementById("cartBuyerCollapseIcon");
+      const miniPreview = document.getElementById("cartBuyerMiniPreview");
+
+      if (isCartBuyerCollapsed) {
+        formSec?.classList.add("hidden");
+        if (btnText) btnText.textContent = "展開填寫";
+        btnIcon?.classList.add("rotate-180");
+        const n = document.getElementById("buyerName")?.value.trim();
+        const p = document.getElementById("buyerPhone")?.value.trim();
+        if (miniPreview) {
+          if (n || p) {
+            miniPreview.textContent = `(${[n, p].filter(Boolean).join(" / ")})`;
+            miniPreview.classList.remove("hidden");
+          } else {
+            miniPreview.textContent = "(尚未填寫)";
+            miniPreview.classList.remove("hidden");
+          }
+        }
+      } else {
+        formSec?.classList.remove("hidden");
+        if (btnText) btnText.textContent = "收合欄位";
+        btnIcon?.classList.remove("rotate-180");
+        miniPreview?.classList.add("hidden");
+      }
+    }
+
+    // ==================== LINE LIFF 初始化 ====================
+    async function initLiff() {
+      const id = String(LIFF_ID || "").trim();
+      if (!id || typeof liff === "undefined") return;
+      try {
+        await liff.init({ liffId: id });
+        isLiffReady = true;
+        isInLineClient = liff.isInClient();
+        if (liff.isLoggedIn()) {
+          try {
+            const profile = await liff.getProfile();
+            if (profile && profile.displayName) {
+              customerLineName = profile.displayName;
+              const nameInput = document.getElementById("buyerName");
+              if (nameInput && !nameInput.value.trim()) {
+                nameInput.value = profile.displayName;
+              }
+            }
+          } catch (profileErr) {}
+        }
+      } catch (err) {
+        console.warn("LIFF 初始化略過（目前為一般網頁模式）：", err);
+      }
+    }
+
+    // ==================== 訂單編號與即時庫存／商品雙向同步 ====================
+    function generateOrderId() {
+      const now = new Date();
+      const yy = String(now.getFullYear()).slice(-2);
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `LX${yy}${mm}${dd}-${rand}`;
+    }
+
+    function computeCatalogDigest(products) {
+      return products
+        .map(p => `${p.zoneKey}|${p.id}|${p.category}|${p.name}|${p.price}|${p.stock}|${p.status}|${p.note}|${p.img}`)
+        .join(";;");
+    }
+
+    // ==================== 商品庫存與購物車即時連動 ====================
+    function findMatchingCatalogProduct(cartItem) {
+      if (!cartItem || !Array.isArray(allProducts) || allProducts.length === 0) return null;
+      let found = allProducts.find(p => p.uid === cartItem.uid);
+      if (found) return found;
+      if (cartItem.zoneKey && cartItem.id && !String(cartItem.id).startsWith("#")) {
+        found = allProducts.find(p => p.zoneKey === cartItem.zoneKey && String(p.id).trim() === String(cartItem.id).trim());
+        if (found) return found;
+      }
+      if (cartItem.zoneKey && cartItem.name) {
+        found = allProducts.find(p => p.zoneKey === cartItem.zoneKey && String(p.name).trim() === String(cartItem.name).trim());
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function reconcileCartWithLatestCatalog(notifyUser = true, skipRenderCart = false) {
+      if (!cart || cart.length === 0) return false;
+      if (!allProducts || allProducts.length === 0) return false;
+
+      let changed = false;
+      const removedNames = [];
+      const adjustedNames = [];
+
+      cart = cart.filter(item => {
+        const latest = findMatchingCatalogProduct(item);
+        if (!latest || latest.stock <= 0 || isSoldOutStatus(latest.status)) {
+          changed = true;
+          if (item.name) removedNames.push(item.name);
+          return false;
+        }
+        if (item.uid !== latest.uid) {
+          item.uid = latest.uid;
+          changed = true;
+        }
+        if (item.qty > latest.stock) {
+          item.qty = latest.stock;
+          changed = true;
+          if (item.name) adjustedNames.push(`${item.name}(調整為${latest.stock}件)`);
+        }
+        if (item.stock !== latest.stock || item.price !== latest.price || item.name !== latest.name || item.img !== latest.img) {
+          item.stock = latest.stock;
+          item.price = latest.price;
+          item.name = latest.name;
+          item.img = latest.img;
+          changed = true;
+        }
+        return true;
+      });
+
+      if (changed) {
+        saveCart();
+        if (!skipRenderCart) {
+          renderCart(true);
+        }
+        if (notifyUser) {
+          if (removedNames.length > 0) {
+            const preview = removedNames.slice(0, 2).join("、") + (removedNames.length > 2 ? ` 等${removedNames.length}項` : "");
+            showToast(`⚠️「${preview}」已無庫存，系統已自動從購物車移除`);
+          } else if (adjustedNames.length > 0) {
+            showToast(`ℹ️ 庫存變動，已自動調整數量：${adjustedNames[0]}`);
+          }
+        }
+      }
+      return changed;
+    }
+
+    // 附帶逾時保護的純淨 fetch 工具
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          redirect: "follow",
+          signal: controller.signal
+        });
+        return response;
+      } finally {
+        clearTimeout(timerId);
+      }
+    }
+
+    // JSONP 備援讀取器
+    function fetchJsonpFallback(url, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const callbackName = `__lexue_jsonp_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const script = document.createElement("script");
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error("JSONP 連線逾時"));
+        }, timeoutMs);
+
+        window[callbackName] = (data) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error("JSONP 載入失敗"));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${callbackName}&t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function syncLiveCatalogFromGAS(silent = true, timeoutMs = 15000) {
+      const webhookUrl = String(GAS_WEBHOOK_URL || "").trim();
+      if (!webhookUrl || isLiveCatalogSyncing) return false;
+      isLiveCatalogSyncing = true;
+
+      try {
+        let data = null;
+        try {
+          const res = await fetchWithTimeout(`${webhookUrl}?t=${Date.now()}`, timeoutMs);
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch (fetchErr) {
+          try {
+            data = await fetchJsonpFallback(webhookUrl, timeoutMs);
+          } catch (jsonpErr) {
+            return false;
+          }
+        }
+
+        if (!data || data.status !== "success") return false;
+
+        let catalogChanged = false;
+
+        if (data.zones && typeof data.zones === "object") {
+          const gasZones = Object.keys(data.zones);
+          if (gasZones.length > 0) {
+            const nextProducts = [];
+            ZONES.forEach(zone => {
+              if (Array.isArray(data.zones[zone.key])) {
+                liveGasZoneKeys.add(zone.key);
+                zoneStatus[zone.key] = {
+                  state: "loaded",
+                  count: data.zones[zone.key].length,
+                  error: ""
+                };
+                const mappedItems = data.zones[zone.key].map((item, idx) => ({
+                  ...item,
+                  rowIndex: typeof item.rowIndex === "number" ? item.rowIndex : idx
+                }));
+                nextProducts.push(...mappedItems);
+              } else {
+                nextProducts.push(...allProducts.filter(p => p.zoneKey === zone.key));
+              }
+            });
+
+            const newDigest = computeCatalogDigest(nextProducts);
+            if (newDigest !== lastCatalogDigest) {
+              allProducts = nextProducts;
+              lastCatalogDigest = newDigest;
+              catalogChanged = true;
+            }
+          }
+        }
+
+        if (!catalogChanged && data.stocks && typeof data.stocks === "object") {
+          allProducts.forEach(p => {
+            const zStocks = data.stocks[p.zoneKey];
+            if (!zStocks) return;
+            let latestStock = undefined;
+            if (p.id && zStocks[p.id] !== undefined) {
+              latestStock = zStocks[p.id];
+            } else if (p.name && zStocks[`__name__${p.name}`] !== undefined) {
+              latestStock = zStocks[`__name__${p.name}`];
+            }
+            if (typeof latestStock === "number" && !isNaN(latestStock) && p.stock !== latestStock) {
+              p.stock = Math.max(0, latestStock);
+              catalogChanged = true;
+            }
+          });
+          if (catalogChanged) {
+            lastCatalogDigest = computeCatalogDigest(allProducts);
+          }
+        }
+
+        const cartChanged = reconcileCartWithLatestCatalog(true);
+
+        if (catalogChanged || cartChanged) {
+          renderZoneNavigation();
+          renderCategoryTabs();
+          renderProducts();
+        }
+
+        const timeText = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+        const lastUpdatedEl = document.getElementById("lastUpdated");
+        if (lastUpdatedEl) {
+          lastUpdatedEl.textContent = `試算表已即時同步（${timeText}）`;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      } finally {
+        isLiveCatalogSyncing = false;
+      }
+    }
+
+    function applyLocalStockDeduction(orderItems) {
+      if (!orderItems || orderItems.length === 0) return;
+      let changed = false;
+
+      orderItems.forEach(oItem => {
+        const target = allProducts.find(p =>
+          p.uid === oItem.uid ||
+          (p.zoneKey === oItem.zoneKey && p.id === oItem.id && p.name === oItem.name)
+        );
+        if (target) {
+          const qty = Math.max(1, parseInt(oItem.qty, 10) || 1);
+          target.stock = Math.max(0, target.stock - qty);
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        lastCatalogDigest = computeCatalogDigest(allProducts);
+        renderZoneNavigation();
+        renderProducts();
+      }
+    }
+
+    // ==================== 圖片網址自動轉換 ====================
+    function normalizeImageUrl(rawUrl) {
+      if (!rawUrl) return "";
+      let trimmed = String(rawUrl).trim();
+      const formulaMatch = trimmed.match(/https?:\/\/[^"'\s)]+/i);
+      if (formulaMatch) trimmed = formulaMatch[0];
+      if (!/^https?:\/\//i.test(trimmed)) return "";
+
+      const drivePatterns = [
+        /drive\.google\.com\/file\/(?:u\/\d+\/)?d\/([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i,
+        /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i
+      ];
+      for (const regex of drivePatterns) {
+        const match = trimmed.match(regex);
+        if (match && match[1]) {
+          return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`;
+        }
+      }
+      return trimmed;
+    }
+
+    function handleProductImageError(imgEl) {
+      const src = imgEl.getAttribute("src") || "";
+      const stage = parseInt(imgEl.dataset.fallbackStage || "0", 10);
+      const idMatch = src.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]+)/);
+
+      if (idMatch && idMatch[1] && stage < 2) {
+        const fileId = idMatch[1];
+        imgEl.dataset.fallbackStage = String(stage + 1);
+        if (stage === 0) {
+          imgEl.src = `https://lh3.googleusercontent.com/d/${fileId}=w1000`;
+          return;
+        }
+        if (stage === 1) {
+          imgEl.src = `https://drive.google.com/uc?export=view&id=${fileId}`;
+          return;
+        }
+      }
+
+      imgEl.classList.add("hidden");
+      const fallbackBox = imgEl.nextElementSibling;
+      if (fallbackBox) fallbackBox.classList.remove("hidden");
+    }
+
+    // ==================== CSV 欄位偵測與解析 ====================
+    function isUrlLikeValue(val) {
+      if (!val) return false;
+      const s = String(val).trim();
+      return /^https?:\/\//i.test(s) || /drive\.google\.com/i.test(s) || /googleusercontent\.com/i.test(s);
+    }
+
+    function parseSheetRows(rows, zone) {
+      if (!rows || rows.length === 0) return [];
+
+      const headerKeywords = ["編號", "貨號", "ID", "類別", "分類", "名稱", "品名", "單價", "價格", "售價", "金額", "庫存", "數量", "狀態", "備註", "圖片", "照片", "圖檔"];
+      let headerIdx = -1;
+      let bestScore = 0;
+
+      for (let i = 0; i < Math.min(rows.length, 15); i++) {
+        const row = rows[i] || [];
+        let score = 0;
+        let hasNameCol = false;
+        for (const cellRaw of row) {
+          const cell = String(cellRaw || "").trim();
+          if (!cell || cell.length > 20) continue;
+          if (headerKeywords.some(kw => cell.includes(kw))) score++;
+          if (cell.includes("名稱") || cell.includes("品名") || cell === "商品" || cell === "教具") {
+            hasNameCol = true;
+          }
+        }
+        if (hasNameCol && score > bestScore) {
+          bestScore = score;
+          headerIdx = i;
+        }
+      }
+
+      if (headerIdx === -1) return [];
+
+      const headers = rows[headerIdx].map(h => String(h || "").trim());
+      const findCol = (keywords, exact = false) => headers.findIndex(h => {
+        if (!h) return false;
+        const hLower = h.toLowerCase();
+        return keywords.some(kw => exact ? hLower === kw.toLowerCase() : hLower.includes(kw.toLowerCase()));
+      });
+
+      const idCol = findCol(["編號", "貨號", "ID"]);
+      const catCol = findCol(["類別", "分類", "品類"]);
+      const nameCol = findCol(["名稱", "品名", "商品", "教具"]);
+      const priceCol = findCol(["單價", "價格", "售價", "金額", "銅板價"]);
+      const stockCol = findCol(["庫存", "數量", "剩餘"]);
+      const statusCol = findCol(["狀態", "狀況"]);
+      const noteCol = findCol(["備註", "說明", "描述"]);
+      let imgCol = findCol(["圖片網址", "圖片連結", "照片網址", "照片連結", "商品圖片", "圖片", "照片", "圖檔", "圖示", "示意圖", "圖", "image", "img", "photo", "pic", "url"]);
+
+      const products = [];
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r] || [];
+        const rawId = idCol >= 0 ? String(row[idCol] || "").trim() : "";
+        const rawCat = catCol >= 0 ? String(row[catCol] || "").trim() : "未分類";
+        const rawName = nameCol >= 0 ? String(row[nameCol] || "").trim() : "";
+
+        if (!rawName || rawId === "合計" || rawName === "合計" || (rawCat.includes("共") && rawCat.includes("大類別"))) {
+          continue;
+        }
+
+        let price = null;
+        if (priceCol >= 0 && row[priceCol] !== undefined && String(row[priceCol]).trim() !== "") {
+          const cleaned = String(row[priceCol]).replace(/[^0-9.]/g, "");
+          const parsed = parseFloat(cleaned);
+          if (!isNaN(parsed) && parsed > 0) price = parsed;
+        }
+
+        let stock = 1;
+        if (stockCol >= 0 && row[stockCol] !== undefined && String(row[stockCol]).trim() !== "") {
+          const parsedStock = parseInt(String(row[stockCol]).replace(/[^0-9-]/g, ""), 10);
+          stock = isNaN(parsedStock) ? 0 : Math.max(0, parsedStock);
+        }
+
+        const status = statusCol >= 0 ? (String(row[statusCol] || "").trim() || "正常") : "正常";
+        const note = noteCol >= 0 ? String(row[noteCol] || "").trim() : "";
+
+        let img = "";
+        if (imgCol >= 0 && row[imgCol]) {
+          img = normalizeImageUrl(row[imgCol]);
+        }
+        if (!img) {
+          for (let c = 0; c < row.length; c++) {
+            if (c === nameCol || c === idCol || c === catCol) continue;
+            if (isUrlLikeValue(row[c])) {
+              img = normalizeImageUrl(row[c]);
+              if (img) break;
+            }
+          }
+        }
+
+        const finalId = rawId || `#${products.length + 1}`;
+        products.push({
+          uid: `${zone.key}_${finalId}_${r}`,
+          zoneKey: zone.key,
+          zoneName: zone.name,
+          id: finalId,
+          category: rawCat || "未分類",
+          name: rawName,
+          price,
+          stock,
+          status,
+          note,
+          img,
+          rowIndex: r
+        });
+      }
+
+      return products;
+    }
+
+    function isSoldOutStatus(status) {
+      const s = String(status || "").trim();
+      return /售完|已售|缺貨|下架|保留|無庫存|售出/.test(s);
+    }
+
+    async function fetchSingleZoneCsv(zone, timeoutMs = 15000) {
+      if (!zone.csvUrl) {
+        zoneStatus[zone.key] = { state: "pending", count: 0, error: "" };
+        return false;
+      }
+
+      const buildCsvUrl = (baseUrl) => {
+        const sep = baseUrl.includes("?") ? "&" : "?";
+        return `${baseUrl}${sep}_t=${Date.now()}`;
+      };
+
+      try {
+        const res = await fetchWithTimeout(buildCsvUrl(zone.csvUrl), timeoutMs);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csvText = await res.text();
+        if (!csvText || csvText.trim().startsWith("<!DOCTYPE html")) {
+          throw new Error("回傳內容非 CSV 格式");
+        }
+        const parsed = Papa.parse(csvText, { skipEmptyLines: false });
+        const zoneItems = parseSheetRows(parsed.data, zone);
+        allProducts = [
+          ...allProducts.filter(p => p.zoneKey !== zone.key),
+          ...zoneItems
+        ];
+        zoneStatus[zone.key] = { state: "loaded", count: zoneItems.length, error: "" };
+        return true;
+      } catch (err) {
+        zoneStatus[zone.key] = { state: "error", count: 0, error: err.message };
+        return false;
+      }
+    }
+
+    // ==================== 載入與同步各專區商品資料 ====================
+    async function loadAllZones(isManual = false) {
+      const loadingEl = document.getElementById("loadingState");
+      const errorEl = document.getElementById("errorState");
+      const statusBarEl = document.getElementById("statusBar");
+
+      if (allProducts.length === 0 && loadingEl) {
+        loadingEl.classList.remove("hidden");
+      }
+      if (errorEl) errorEl.classList.add("hidden");
+
+      try {
+        if (isManual) {
+          liveGasZoneKeys.clear();
+        }
+
+        const gasPromise = syncLiveCatalogFromGAS(true, 15000).then(ok => {
+          if (ok && allProducts.length > 0) {
+            if (loadingEl) loadingEl.classList.add("hidden");
+            if (statusBarEl) statusBarEl.classList.remove("hidden");
+            renderZoneNavigation();
+            renderCategoryTabs();
+            renderProducts();
+          }
+          return ok;
+        });
+
+        const csvTasks = ZONES.map(async zone => {
+          if (liveGasZoneKeys.has(zone.key)) return true;
+          const ok = await fetchSingleZoneCsv(zone, 15000);
+          if (ok && allProducts.length > 0) {
+            if (loadingEl) loadingEl.classList.add("hidden");
+            if (statusBarEl) statusBarEl.classList.remove("hidden");
+            renderZoneNavigation();
+            renderCategoryTabs();
+            renderProducts();
+          }
+          return ok;
+        });
+
+        const [gasSuccess] = await Promise.all([gasPromise, Promise.all(csvTasks)]);
+
+        if (gasSuccess) {
+          await syncLiveCatalogFromGAS(true, 12000);
+        }
+
+        lastCatalogDigest = computeCatalogDigest(allProducts);
+        const cartCleaned = reconcileCartWithLatestCatalog(true);
+
+        const loadedCount = Object.values(zoneStatus).filter(s => s.state === "loaded").length;
+        if (loadedCount === 0 && allProducts.length === 0) {
+          if (!autoRetryAttempted && !isManual) {
+            autoRetryAttempted = true;
+            setTimeout(() => loadAllZones(false), 2500);
+            return;
+          }
+
+          if (errorEl) {
+            errorEl.classList.remove("hidden");
+            const firstErr = Object.values(zoneStatus).find(s => s.error)?.error || "";
+            const errTitle = document.getElementById("errorTitle");
+            const errMsg = document.getElementById("errorMessage");
+            if (errTitle) errTitle.textContent = "目前無法讀取試算表資料";
+            if (errMsg) {
+              errMsg.textContent = `請確認網路連線或 Google 試算表共用與發布設定是否正常。${firstErr ? `（錯誤細節：${firstErr}）` : ""}`;
+            }
+          }
+        } else {
+          if (errorEl) errorEl.classList.add("hidden");
+          const timeText = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+          const lastUpdatedEl = document.getElementById("lastUpdated");
+          if (lastUpdatedEl && lastUpdatedEl.textContent === "庫存即時自動同步中") {
+            lastUpdatedEl.textContent = `試算表已同步（${timeText}）`;
+          }
+        }
+
+        renderZoneNavigation();
+        renderCategoryTabs();
+        renderProducts();
+        renderCart(true);
+
+        if (isManual && !cartCleaned && allProducts.length > 0) {
+          showToast("✅ 已重新同步最新商品與庫存！");
+        }
+      } catch (err) {
+        console.warn("同步商品清單發生異常：", err);
+        if (isManual) {
+          showToast("⚠️ 同步連線逾時，請稍後再試一次");
+        }
+      } finally {
+        if (loadingEl) loadingEl.classList.add("hidden");
+        if (statusBarEl) statusBarEl.classList.remove("hidden");
+      }
+    }
+
+    async function backgroundRefreshFallbackCSVs() {
+      let changed = false;
+      for (const zone of ZONES) {
+        if (liveGasZoneKeys.has(zone.key) || !zone.csvUrl) continue;
+        try {
+          const urlWithCacheBust = `${zone.csvUrl}${zone.csvUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`;
+          const res = await fetchWithTimeout(urlWithCacheBust, 12000);
+          if (!res.ok) continue;
+          const csvText = await res.text();
+          const parsed = Papa.parse(csvText, { skipEmptyLines: false });
+          const zoneItems = parseSheetRows(parsed.data, zone);
+          const nextProducts = [
+            ...allProducts.filter(p => p.zoneKey !== zone.key),
+            ...zoneItems
+          ];
+          const digest = computeCatalogDigest(nextProducts);
+          if (digest !== lastCatalogDigest) {
+            allProducts = nextProducts;
+            lastCatalogDigest = digest;
+            zoneStatus[zone.key] = { state: "loaded", count: zoneItems.length, error: "" };
+            changed = true;
+          }
+        } catch (e) {}
+      }
+      if (changed) {
+        reconcileCartWithLatestCatalog(true);
+        renderZoneNavigation();
+        renderCategoryTabs();
+        renderProducts();
+      }
+    }
+
+    async function manualRefreshAll(btn) {
+      if (isManualRefreshing) return;
+      isManualRefreshing = true;
+
+      const targetBtn = btn || document.getElementById("reloadBtn");
+      const icon = document.getElementById("reloadBtnIcon");
+
+      if (targetBtn) {
+        targetBtn.disabled = true;
+        targetBtn.classList.add("opacity-60", "cursor-wait");
+      }
+      if (icon) icon.classList.add("animate-spin");
+
+      const safetyResetTimer = setTimeout(() => {
+        if (icon) icon.classList.remove("animate-spin");
+        if (targetBtn) {
+          targetBtn.disabled = false;
+          targetBtn.classList.remove("opacity-60", "cursor-wait");
+        }
+        isManualRefreshing = false;
+      }, 16000);
+
+      try {
+        await loadAllZones(true);
+      } finally {
+        clearTimeout(safetyResetTimer);
+        if (icon) icon.classList.remove("animate-spin");
+        if (targetBtn) {
+          targetBtn.disabled = false;
+          targetBtn.classList.remove("opacity-60", "cursor-wait");
+        }
+        isManualRefreshing = false;
+      }
+    }
+
+    // ==================== 三層式側邊欄導覽與網格式分類標籤渲染 ====================
+    function toggleMobileSidebar(open) {
+      const overlay = document.getElementById("mobileSidebarOverlay");
+      const drawer = document.getElementById("mobileSidebarDrawer");
+      if (open) {
+        overlay.classList.remove("hidden");
+        requestAnimationFrame(() => drawer.classList.remove("-translate-x-full"));
+      } else {
+        drawer.classList.add("-translate-x-full");
+        setTimeout(() => overlay.classList.add("hidden"), 250);
+      }
+    }
+
+    function toggleZoneExpand(zoneKey, event) {
+      if (event) event.stopPropagation();
+      expandedZones[zoneKey] = !expandedZones[zoneKey];
+      renderZoneNavigation();
+    }
+
+    function selectZone(zoneKey, category = "全部分類") {
+      selectedZone = zoneKey;
+      selectedCategory = category;
+      if (zoneKey !== "all") {
+        expandedZones[zoneKey] = true;
+      }
+
+      const badgeEl = document.getElementById("zoneBadge");
+      const headingEl = document.getElementById("zoneHeading");
+      const descEl = document.getElementById("zoneDesc");
+
+      if (zoneKey === "all") {
+        badgeEl.innerHTML = `${getZoneCuteSvg("all", "w-3.5 h-3.5")} <span>全館總覽</span>`;
+        headingEl.textContent = category === "全部分類" ? "全部商品總覽" : `全館分類：${category}`;
+        descEl.textContent = "瀏覽全館所有專區好物，點選左側選單可依專區與細分類快速篩選。";
+      } else {
+        const z = ZONES.find(item => item.key === zoneKey);
+        if (z) {
+          badgeEl.innerHTML = `${getZoneCuteSvg(z.key, "w-3.5 h-3.5")} <span>${escapeHtml(z.name)}專區</span>`;
+          headingEl.textContent = category === "全部分類" ? `${z.name}專區` : `${z.name}・${category}`;
+          descEl.textContent = z.desc;
+        }
+      }
+
+      renderZoneNavigation();
+      renderCategoryTabs();
+      renderProducts();
+      toggleMobileSidebar(false);
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      if (selectedZone === "all") {
+        document.getElementById("zoneHeading").textContent = cat === "全部分類" ? "全部商品總覽" : `全館分類：${cat}`;
+      } else {
+        const z = ZONES.find(item => item.key === selectedZone);
+        if (z) {
+          document.getElementById("zoneHeading").textContent = cat === "全部分類" ? `${z.name}專區` : `${z.name}・${cat}`;
+        }
+      }
+      renderZoneNavigation();
+      renderCategoryTabs();
+      renderProducts();
+    }
+
+    function buildTreeHtml(isCollapsed) {
+      const totalCount = allProducts.length;
+      const isAllActive = selectedZone === "all" && selectedCategory === "全部分類";
+
+      let html = `
+        <button onclick="selectZone('all')" title="全部商品 (${totalCount})"
+          class="w-full flex items-center ${isCollapsed ? "justify-center px-2 py-2.5" : "justify-between px-2.5 py-2"} rounded-xl text-sm font-extrabold transition ${
+            isAllActive
+              ? "bg-orange-500 text-white shadow-xs"
+              : "text-slate-700 hover:bg-amber-50 hover:text-orange-700"
+          }">
+          <span class="flex items-center gap-2 min-w-0">
+            ${getZoneCuteSvg("all", "w-5 h-5")}
+            ${isCollapsed ? "" : `<span class="truncate">全部商品</span>`}
+          </span>
+          ${isCollapsed ? "" : `<span class="text-xs px-2 py-0.5 rounded-full shrink-0 ${isAllActive ? "bg-white/25 text-white" : "bg-slate-100 text-slate-600"}">${totalCount}</span>`}
+        </button>
+      `;
+
+      ZONES.forEach(zone => {
+        const zoneItems = allProducts.filter(p => p.zoneKey === zone.key);
+        const isZoneSelected = selectedZone === zone.key;
+        const isExpanded = Boolean(expandedZones[zone.key]);
+
+        const catCountMap = new Map();
+        zoneItems.forEach(p => {
+          const c = p.category || "未分類";
+          catCountMap.set(c, (catCountMap.get(c) || 0) + 1);
+        });
+        const subCategories = Array.from(catCountMap.entries());
+
+        if (isCollapsed) {
+          html += `
+            <button onclick="selectZone('${zone.key}')" title="${escapeAttr(zone.name)} (${zoneItems.length})"
+              class="w-full flex items-center justify-center px-2 py-2.5 rounded-xl transition relative ${
+                isZoneSelected
+                  ? "bg-orange-100 text-orange-700 ring-1 ring-orange-300"
+                  : "text-slate-600 hover:bg-slate-100"
+              }">
+              ${getZoneCuteSvg(zone.key, "w-5 h-5")}
+            </button>
+          `;
+          return;
+        }
+
+        html += `
+          <div class="pt-0.5">
+            <div class="flex items-center gap-0.5 rounded-xl transition ${
+              isZoneSelected && selectedCategory === "全部分類"
+                ? "bg-orange-100/90 text-orange-800 font-extrabold"
+                : isZoneSelected
+                  ? "bg-orange-50/70 text-orange-700 font-bold"
+                  : "text-slate-700 hover:bg-slate-100/80 font-semibold"
+            }">
+              <button onclick="selectZone('${zone.key}')"
+                class="flex-1 flex items-center justify-between px-2.5 py-2 text-sm text-left min-w-0 gap-1">
+                <span class="flex items-center gap-2 min-w-0">
+                  ${getZoneCuteSvg(zone.key, "w-4 h-4")}
+                  <span class="truncate">${escapeHtml(zone.name)}</span>
+                </span>
+                <span class="text-xs px-1.5 py-0.5 rounded-full shrink-0 ${
+                  isZoneSelected ? "bg-white text-orange-700 font-bold" : "bg-slate-100 text-slate-500"
+                }">${zoneItems.length}</span>
+              </button>
+              ${subCategories.length > 0 ? `
+                <button onclick="toggleZoneExpand('${zone.key}', event)" title="展開 / 收合細分類"
+                  class="p-1.5 text-slate-400 hover:text-orange-600 shrink-0">
+                  <svg class="w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                  </svg>
+                </button>
+              ` : ""}
+            </div>
+        `;
+
+        if (isExpanded && subCategories.length > 0) {
+          html += `<div class="mt-1 ml-3 pl-2 border-l-2 border-amber-200/80 space-y-0.5">`;
+          subCategories.forEach(([catName, count]) => {
+            const isSubActive = selectedZone === zone.key && selectedCategory === catName;
+            html += `
+              <button onclick="selectZone('${zone.key}', '${escapeAttr(catName)}')"
+                class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs transition gap-1 ${
+                  isSubActive
+                    ? "bg-orange-500 text-white font-bold shadow-2xs"
+                    : "text-slate-600 hover:bg-amber-50 hover:text-orange-700"
+                }">
+                <span class="flex items-center gap-1.5 min-w-0">
+                  <span class="shrink-0">${getCategoryCuteIcon(catName)}</span>
+                  <span class="truncate">${escapeHtml(catName)}</span>
+                </span>
+                <span class="text-[11px] shrink-0 ${isSubActive ? "text-white/90" : "text-slate-400"}">${count}</span>
+              </button>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      return html;
+    }
+
+    function renderZoneNavigation() {
+      const desktopNav = document.getElementById("desktopZoneNav");
+      const mobileNav = document.getElementById("mobileZoneNav");
+      const mobileQuickBar = document.getElementById("mobileQuickZoneBar");
+
+      if (desktopNav) desktopNav.innerHTML = buildTreeHtml(isDesktopSidebarCollapsed);
+      if (mobileNav) mobileNav.innerHTML = buildTreeHtml(false);
+
+      if (mobileQuickBar) {
+        const allBtnActive = selectedZone === "all";
+        let quickHtml = `
+          <button onclick="selectZone('all')"
+            class="px-1.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition truncate ${
+              allBtnActive ? "bg-orange-500 text-white shadow-2xs" : "bg-slate-100 text-slate-700 hover:bg-amber-50"
+            }">
+            ${getZoneCuteSvg("all", "w-3.5 h-3.5")}
+            <span>全部</span>
+          </button>
+        `;
+        ZONES.forEach(z => {
+          const active = selectedZone === z.key;
+          quickHtml += `
+            <button onclick="selectZone('${z.key}')"
+              class="px-1.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition truncate ${
+                active ? "bg-orange-500 text-white shadow-2xs" : "bg-slate-100 text-slate-700 hover:bg-amber-50"
+              }">
+              ${getZoneCuteSvg(z.key, "w-3.5 h-3.5")}
+              <span class="truncate">${escapeHtml(z.name)}</span>
+            </button>
+          `;
+        });
+        mobileQuickBar.innerHTML = quickHtml;
+      }
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById("categoryTabs");
+      if (!container) return;
+
+      const baseItems = selectedZone === "all"
+        ? allProducts
+        : allProducts.filter(p => p.zoneKey === selectedZone);
+
+      const catCountMap = new Map();
+      baseItems.forEach(p => {
+        const c = p.category || "未分類";
+        catCountMap.set(c, (catCountMap.get(c) || 0) + 1);
+      });
+
+      const categories = [["全部分類", baseItems.length], ...Array.from(catCountMap.entries())];
+      if (categories.length <= 1) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = categories.map(([cat, count]) => {
+        const isActive = selectedCategory === cat;
+        return `
+          <button onclick="selectCategory('${escapeAttr(cat)}')" title="${escapeAttr(cat)} (${count})"
+            class="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-xs font-bold transition min-w-0 ${
+              isActive
+                ? "bg-orange-500 text-white shadow-2xs"
+                : "bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-orange-800"
+            }">
+            <span class="shrink-0">${getCategoryCuteIcon(cat)}</span>
+            <span class="truncate">${escapeHtml(cat)}</span>
+            <span class="text-[11px] shrink-0 ${isActive ? "text-white/90" : "text-slate-400"}">(${count})</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // ==================== 商品網格渲染 ====================
+    function getFilteredProducts() {
+      const query = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const availOnly = Boolean(document.getElementById("onlyAvailableToggle")?.checked);
+      const sortBy = document.getElementById("sortSelect")?.value || "default";
+
+      let list = allProducts.filter(p => {
+        if (selectedZone !== "all" && p.zoneKey !== selectedZone) return false;
+        if (selectedCategory !== "全部分類" && p.category !== selectedCategory) return false;
+
+        if (selectedPriceRange) {
+          if (p.price === null) return false;
+          if (selectedPriceRange === "under50" && p.price > 50) return false;
+          if (selectedPriceRange === "50to100" && (p.price < 50 || p.price > 100)) return false;
+          if (selectedPriceRange === "100to200" && (p.price < 100 || p.price > 200)) return false;
+          if (selectedPriceRange === "200to300" && (p.price < 200 || p.price > 300)) return false;
+        }
+
+        if (availOnly && (p.stock <= 0 || isSoldOutStatus(p.status) || p.price === null)) return false;
+
+        if (query) {
+          const haystack = `${p.name} ${p.id} ${p.category} ${p.zoneName} ${p.note}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === "newest") {
+        list = [...list].sort((a, b) => (b.rowIndex ?? 0) - (a.rowIndex ?? 0));
+      } else if (sortBy === "oldest") {
+        list = [...list].sort((a, b) => (a.rowIndex ?? 0) - (b.rowIndex ?? 0));
+      } else if (sortBy === "price-asc") {
+        list = [...list].sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
+      } else if (sortBy === "price-desc") {
+        list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+      }
+
+      return list;
+    }
+
+    function resetFilters() {
+      const searchEl = document.getElementById("searchInput");
+      const availEl = document.getElementById("onlyAvailableToggle");
+      const sortEl = document.getElementById("sortSelect");
+      if (searchEl) searchEl.value = "";
+      if (availEl) availEl.checked = false;
+      if (sortEl) sortEl.value = "default";
+      selectedPriceRange = "";
+      updatePriceRangePillsUI();
+      selectedCategory = "全部分類";
+      renderZoneNavigation();
+      renderCategoryTabs();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const emptyEl = document.getElementById("emptyState");
+      const pendingEl = document.getElementById("pendingZoneState");
+      const errorEl = document.getElementById("errorState");
+      const resultCountEl = document.getElementById("resultCount");
+
+      if (!grid) return;
+
+      if (errorEl && !errorEl.classList.contains("hidden") && allProducts.length === 0) {
+        return;
+      }
+
+      if (selectedZone !== "all") {
+        const zInfo = zoneStatus[selectedZone];
+        const zoneItemsCount = allProducts.filter(p => p.zoneKey === selectedZone).length;
+        if (zInfo && zInfo.state === "pending" && zoneItemsCount === 0) {
+          const zObj = ZONES.find(z => z.key === selectedZone);
+          grid.innerHTML = "";
+          emptyEl.classList.add("hidden");
+          pendingEl.classList.remove("hidden");
+          if (zObj) {
+            document.getElementById("pendingZoneIcon").innerHTML = getZoneCuteSvg(zObj.key, "w-9 h-9");
+            document.getElementById("pendingZoneTitle").textContent = `${zObj.name}專區整理上架中`;
+          }
+          if (resultCountEl) resultCountEl.textContent = "共 0 件商品";
+          return;
+        }
+      }
+      pendingEl.classList.add("hidden");
+
+      const items = getFilteredProducts();
+      if (resultCountEl) {
+        resultCountEl.textContent = `共 ${items.length} 件商品`;
+      }
+
+      if (items.length === 0) {
+        grid.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+
+      grid.innerHTML = items.map(item => {
+        const soldOut = item.stock <= 0 || isSoldOutStatus(item.status);
+        const inCartItem = soldOut ? null : cart.find(c => c.uid === item.uid || (c.zoneKey === item.zoneKey && c.id === item.id && c.name === item.name));
+        const inCartQty = inCartItem ? inCartItem.qty : 0;
+        const priceDisplay = item.price !== null
+          ? `<span class="text-base sm:text-lg font-extrabold text-orange-600">NT$ ${item.price.toLocaleString()}</span>`
+          : `<span class="text-xs sm:text-sm font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">私訊詢價</span>`;
+
+        const coinBadge = (item.price !== null && item.price <= 50)
+          ? `<span class="text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-300/90 text-amber-950 shadow-2xs">🪙 銅板價</span>`
+          : "";
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-orange-300 transition flex flex-col overflow-hidden group min-w-0">
+            <!-- 商品圖片區 -->
+            <div onclick="openDetailModal('${escapeAttr(item.uid)}')"
+              class="relative aspect-square bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer">
+              ${item.img ? `
+                <img src="${escapeAttr(item.img)}" alt="${escapeAttr(item.name)}" loading="lazy"
+                  onerror="handleProductImageError(this)"
+                  class="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300">
+                <div class="hidden text-slate-300 flex flex-col items-center justify-center p-4 text-center">
+                  <span class="text-3xl mb-1">${getCategoryCuteIcon(item.category)}</span>
+                  <span class="text-[11px] text-slate-400">尚無圖片</span>
+                </div>
+              ` : `
+                <div class="text-slate-300 flex flex-col items-center justify-center p-4 text-center">
+                  <span class="text-3xl mb-1">${getCategoryCuteIcon(item.category)}</span>
+                  <span class="text-[11px] text-slate-400">尚無圖片</span>
+                </div>
+              `}
+
+              <!-- 左上專區與銅板價標籤 -->
+              <div class="absolute top-2 left-2 flex flex-wrap gap-1 pointer-events-none max-w-[68%]">
+                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white/95 text-slate-700 border border-slate-200/80 shadow-2xs">
+                  ${getZoneCuteSvg(item.zoneKey, "w-3 h-3")}
+                  <span>${escapeHtml(item.zoneName)}</span>
+                </span>
+                ${coinBadge}
+              </div>
+
+              <!-- 右上庫存膠囊 -->
+              <div class="absolute top-2 right-2 pointer-events-none">
+                ${soldOut
+                  ? `<span class="text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-800/85 text-white">暫無現貨</span>`
+                  : `<span class="text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50/95 text-emerald-700 border border-emerald-200">庫存 ${item.stock}</span>`
+                }
+              </div>
+
+              ${soldOut ? `<div class="absolute inset-0 bg-white/45 pointer-events-none"></div>` : ""}
+            </div>
+
+            <!-- 商品資訊與快速加入購物車 -->
+            <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div onclick="openDetailModal('${escapeAttr(item.uid)}')" class="cursor-pointer space-y-1">
+                <div class="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                  <span class="truncate">${getCategoryCuteIcon(item.category)} ${escapeHtml(item.category)}</span>
+                  <span class="font-mono shrink-0">${escapeHtml(item.id)}</span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-800 line-clamp-2 leading-snug group-hover:text-orange-600 transition">
+                  ${escapeHtml(item.name)}
+                </h3>
+                ${item.note ? `<p class="text-[11px] text-slate-500 line-clamp-2">${escapeHtml(item.note)}</p>` : ""}
+              </div>
+
+              <div class="space-y-2 pt-1.5 border-t border-slate-100">
+                <div class="flex items-center justify-between gap-1">
+                  ${priceDisplay}
+                  ${inCartQty > 0 ? `<span class="text-[10px] sm:text-[11px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full shrink-0">購物車 ${inCartQty}</span>` : ""}
+                </div>
+
+                ${soldOut ? `
+                  <button disabled class="w-full py-2 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
+                    已售完 / 暫無現貨
+                  </button>
+                ` : `
+                  <input id="cardNote_${escapeAttr(item.uid)}" type="text" placeholder="備註（選填，如款式/顏色）"
+                    class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-400 focus:bg-white transition">
+                  <button onclick="addToCartFromCard('${escapeAttr(item.uid)}')"
+                    class="w-full py-2 px-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-2xs transition flex items-center justify-center gap-1">
+                    <span>＋</span>
+                    <span>加入購物車</span>
+                  </button>
+                `}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // ==================== 商品詳情 Modal ====================
+    function openDetailModal(uid) {
+      const item = allProducts.find(p => p.uid === uid);
+      if (!item) return;
+
+      const modal = document.getElementById("detailModal");
+      const imgEl = document.getElementById("modalImg");
+      const noImgEl = document.getElementById("modalNoImg");
+
+      if (item.img) {
+        imgEl.dataset.fallbackStage = "0";
+        imgEl.src = item.img;
+        imgEl.alt = item.name;
+        imgEl.classList.remove("hidden");
+        noImgEl.classList.add("hidden");
+        imgEl.onerror = () => handleProductImageError(imgEl);
+      } else {
+        imgEl.classList.add("hidden");
+        noImgEl.classList.remove("hidden");
+      }
+
+      document.getElementById("modalZoneTag").innerHTML = `${getZoneCuteSvg(item.zoneKey, "w-3.5 h-3.5")} <span>${escapeHtml(item.zoneName)}</span>`;
+      document.getElementById("modalCategory").textContent = `${getCategoryCuteIcon(item.category)} ${item.category}`;
+      document.getElementById("modalId").textContent = `商品編號：${item.id}`;
+      document.getElementById("modalTitle").textContent = item.name;
+      document.getElementById("modalPrice").textContent = item.price !== null ? `NT$ ${item.price.toLocaleString()}` : "私訊詢價";
+
+      const soldOut = item.stock <= 0 || isSoldOutStatus(item.status);
+      document.getElementById("modalStock").textContent = `目前庫存：${item.stock} 件`;
+      const statusEl = document.getElementById("modalStatus");
+      statusEl.textContent = soldOut ? "狀態：暫無現貨" : `狀態：${item.status || "現貨可選購"}`;
+      statusEl.className = soldOut
+        ? "px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold"
+        : "px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold";
+
+      const noteBox = document.getElementById("modalNoteBox");
+      if (item.note) {
+        document.getElementById("modalNote").textContent = item.note;
+        noteBox.classList.remove("hidden");
+      } else {
+        noteBox.classList.add("hidden");
+      }
+
+      const itemNoteInput = document.getElementById("modalItemNote");
+      itemNoteInput.value = "";
+
+      const addBtn = document.getElementById("modalAddBtn");
+      if (soldOut) {
+        addBtn.disabled = true;
+        addBtn.className = "w-full py-3 rounded-xl font-bold text-sm bg-slate-200 text-slate-400 cursor-not-allowed";
+        addBtn.textContent = "已售完 / 暫無現貨";
+        addBtn.onclick = null;
+      } else {
+        addBtn.disabled = false;
+        addBtn.className = "w-full py-3 rounded-xl font-bold text-sm bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition flex items-center justify-center gap-2";
+        addBtn.innerHTML = `<span>＋</span><span>加入購物車</span>`;
+        addBtn.onclick = () => {
+          const noteVal = itemNoteInput.value.trim();
+          addToCart(item.uid, 1, noteVal);
+          closeDetailModal();
+        };
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById("detailModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // ==================== 購物車增刪改、側邊收合、手機底部浮動購物車與渲染 ====================
+    let cartSideTabTimer = null;
+
+    function toggleCart(open) {
+      const overlay = document.getElementById("cartOverlay");
+      const drawer = document.getElementById("cartDrawer");
+      const miniTab = document.getElementById("cartSideMiniTab");
+      const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
+
+      clearTimeout(cartSideTabTimer);
+
+      if (open) {
+        isCartSideCollapsed = false;
+        if (miniTab) {
+          miniTab.classList.add("hidden");
+          miniTab.classList.remove("flex");
+        }
+        if (mobileFloatingBar) {
+          mobileFloatingBar.classList.add("translate-y-full", "opacity-0", "pointer-events-none");
+        }
+        if (edgeCollapseBtn) {
+          edgeCollapseBtn.classList.remove("hidden");
+          edgeCollapseBtn.classList.add("flex");
+        }
+        renderCart();
+        overlay.classList.remove("hidden");
+        requestAnimationFrame(() => drawer.classList.remove("translate-x-full"));
+      } else {
+        isCartSideCollapsed = false;
+        if (miniTab) {
+          miniTab.classList.add("hidden");
+          miniTab.classList.remove("flex");
+        }
+        if (edgeCollapseBtn) {
+          edgeCollapseBtn.classList.add("hidden");
+          edgeCollapseBtn.classList.remove("flex");
+        }
+        if (mobileFloatingBar) {
+          mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+        }
+        drawer.classList.add("translate-x-full");
+        setTimeout(() => overlay.classList.add("hidden"), 250);
+      }
+    }
+
+    function collapseCartToSide() {
+      const overlay = document.getElementById("cartOverlay");
+      const drawer = document.getElementById("cartDrawer");
+      const miniTab = document.getElementById("cartSideMiniTab");
+      const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
+
+      clearTimeout(cartSideTabTimer);
+      isCartSideCollapsed = true;
+
+      if (edgeCollapseBtn) {
+        edgeCollapseBtn.classList.add("hidden");
+        edgeCollapseBtn.classList.remove("flex");
+      }
+      if (mobileFloatingBar) {
+        mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+      }
+      drawer.classList.add("translate-x-full");
+
+      cartSideTabTimer = setTimeout(() => {
+        overlay.classList.add("hidden");
+        if (isCartSideCollapsed && miniTab && window.innerWidth >= 1024) {
+          miniTab.classList.remove("hidden");
+          miniTab.classList.add("flex");
+        }
+      }, 280);
+
+      showToast("已收起購物車，可繼續挑選商品 🛍️");
+    }
+
+    function addToCartFromCard(uid) {
+      const noteInput = document.getElementById(`cardNote_${uid}`);
+      const noteVal = noteInput ? noteInput.value.trim() : "";
+      addToCart(uid, 1, noteVal);
+      if (noteInput) noteInput.value = "";
+    }
+
+    function addToCart(uid, qtyToAdd = 1, userNote = "") {
+      const product = allProducts.find(p => p.uid === uid);
+      if (!product) return;
+
+      const soldOut = product.stock <= 0 || isSoldOutStatus(product.status);
+      if (soldOut) {
+        showToast("此商品目前暫無現貨喔！");
+        return;
+      }
+
+      const existing = cart.find(c => c.uid === uid);
+      if (existing) {
+        if (existing.qty + qtyToAdd > product.stock) {
+          showToast(`「${product.name}」最多僅有 ${product.stock} 件庫存！`);
+          return;
+        }
+        existing.qty += qtyToAdd;
+        if (userNote) {
+          existing.userNote = existing.userNote ? `${existing.userNote}；${userNote}` : userNote;
+        }
+      } else {
+        if (qtyToAdd > product.stock) {
+          showToast(`「${product.name}」最多僅有 ${product.stock} 件庫存！`);
+          return;
+        }
+        cart.push({
+          uid: product.uid,
+          zoneKey: product.zoneKey,
+          zoneName: product.zoneName,
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          stock: product.stock,
+          img: product.img,
+          qty: qtyToAdd,
+          userNote: userNote || ""
+        });
+      }
+
+      saveCart();
+      renderCart();
+      renderProducts();
+      showToast(`已將「${product.name}」加入購物車 🛒`);
+    }
+
+    function updateCartQty(uid, delta) {
+      const idx = cart.findIndex(c => c.uid === uid);
+      if (idx === -1) return;
+
+      const latestProduct = allProducts.find(p => p.uid === uid);
+      const maxStock = latestProduct ? latestProduct.stock : cart[idx].stock;
+      const nextQty = cart[idx].qty + delta;
+
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (nextQty > maxStock) {
+        showToast(`此商品庫存僅剩 ${maxStock} 件`);
+        return;
+      } else {
+        cart[idx].qty = nextQty;
+      }
+
+      saveCart();
+      renderCart();
+      renderProducts();
+    }
+
+    function updateCartItemNote(uid, newNote) {
+      const item = cart.find(c => c.uid === uid);
+      if (!item) return;
+      item.userNote = String(newNote || "").trim();
+      saveCart();
+    }
+
+    function removeFromCart(uid) {
+      cart = cart.filter(c => c.uid !== uid);
+      saveCart();
+      renderCart();
+      renderProducts();
+    }
+
+    function clearCart() {
+      if (cart.length === 0) return;
+      cart = [];
+      saveCart();
+      renderCart();
+      renderProducts();
+      showToast("已清空購物車");
+    }
+
+    function renderCart(alreadyReconciled = false) {
+      if (!alreadyReconciled && allProducts.length > 0 && cart.length > 0) {
+        reconcileCartWithLatestCatalog(true, true);
+      }
+
+      const listEl = document.getElementById("cartItems");
+      const badgeEl = document.getElementById("cartBadge");
+      const miniBadgeEl = document.getElementById("cartSideMiniBadge");
+      const countEl = document.getElementById("cartDrawerCount");
+      const totalEl = document.getElementById("cartTotal");
+      const totalNoteEl = document.getElementById("cartTotalNote");
+      const floatingScrollEl = document.getElementById("cartFloatingScrollBtns");
+      const cartGiftPromoTextEl = document.getElementById("cartGiftPromoText");
+
+      // 手機／平板底部浮動購物車元素
+      const mobileFloatCountEl = document.getElementById("mobileFloatingCartCount");
+      const mobileFloatTotalEl = document.getElementById("mobileFloatingCartTotal");
+      const mobileFloatSubEl = document.getElementById("mobileFloatingCartSub");
+      const mobileFloatBtnTextEl = document.getElementById("mobileFloatingCartBtnText");
+
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      if (badgeEl) badgeEl.textContent = String(totalQty);
+      if (miniBadgeEl) miniBadgeEl.textContent = String(totalQty);
+      if (countEl) countEl.textContent = `${totalQty} 件`;
+      if (mobileFloatCountEl) mobileFloatCountEl.textContent = String(totalQty);
+
+      if (floatingScrollEl) {
+        if (cart.length >= 3) floatingScrollEl.classList.remove("hidden");
+        else floatingScrollEl.classList.add("hidden");
+      }
+
+      let totalAmount = 0;
+      let hasUnpriced = false;
+      cart.forEach(item => {
+        if (item.price !== null) {
+          totalAmount += item.price * item.qty;
+        } else {
+          hasUnpriced = true;
+        }
+      });
+
+      if (mobileFloatTotalEl) {
+        mobileFloatTotalEl.textContent = `NT$ ${totalAmount.toLocaleString()}`;
+      }
+      if (mobileFloatSubEl && mobileFloatBtnTextEl) {
+        if (totalQty === 0) {
+          mobileFloatSubEl.textContent = "購物車目前是空的，快去挑選好物吧！";
+          mobileFloatBtnTextEl.textContent = "查看購物車";
+        } else {
+          const giftTip = totalAmount >= FREE_GIFT_MIN_THRESHOLD
+            ? `已達標可選 ${Math.floor(totalAmount / 100)} 個小禮物 🎁`
+            : `再購 $${(FREE_GIFT_MIN_THRESHOLD - totalAmount).toLocaleString()} 送小禮物`;
+          mobileFloatSubEl.textContent = `共 ${totalQty} 件商品｜${giftTip}`;
+          mobileFloatBtnTextEl.textContent = "去結帳";
+        }
+      }
+
+      if (cartGiftPromoTextEl) {
+        if (totalAmount >= FREE_GIFT_MIN_THRESHOLD) {
+          const giftCount = Math.floor(totalAmount / 100);
+          cartGiftPromoTextEl.textContent = `滿100有送小禮物喔！已達標可選 ${giftCount} 個免費小禮物 🎉`;
+        } else {
+          const diff = Math.max(0, FREE_GIFT_MIN_THRESHOLD - totalAmount);
+          cartGiftPromoTextEl.textContent = `滿100有送小禮物喔！再加購 NT$ ${diff.toLocaleString()} 即可挑選`;
+        }
+      }
+
+      if (totalEl) totalEl.textContent = `NT$ ${totalAmount.toLocaleString()}`;
+      if (totalNoteEl) {
+        if (hasUnpriced) totalNoteEl.classList.remove("hidden");
+        else totalNoteEl.classList.add("hidden");
+      }
+
+      if (!listEl) return;
+      if (cart.length === 0) {
+        listEl.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-10 text-slate-400 space-y-2">
+            <span class="text-4xl">🧺</span>
+            <p class="font-bold text-slate-600">購物車目前是空的</p>
+            <p class="text-xs">快去挑選喜歡的銅板價好物吧！</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = cart.map(item => {
+        const subtotalText = item.price !== null
+          ? `NT$ ${(item.price * item.qty).toLocaleString()}`
+          : "私訊詢價";
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-2xs">
+            <div class="flex items-start gap-3">
+              <div class="w-20 h-20 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center overflow-hidden shrink-0">
+                ${item.img
+                  ? `<img src="${escapeAttr(item.img)}" alt="${escapeAttr(item.name)}" onerror="handleProductImageError(this)" class="w-full h-full object-contain p-1.5"><span class="hidden text-2xl">🎁</span>`
+                  : `<span class="text-2xl">🎁</span>`
+                }
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(item.zoneName)}｜${escapeHtml(item.id)}</span>
+                  <button onclick="removeFromCart('${escapeAttr(item.uid)}')" title="移除商品" class="text-slate-400 hover:text-rose-500 p-0.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                  </button>
+                </div>
+                <p class="text-sm font-bold text-slate-800 line-clamp-2 leading-snug mt-1">${escapeHtml(item.name)}</p>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-sm font-extrabold text-orange-600">${subtotalText}</span>
+                  <div class="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden">
+                    <button onclick="updateCartQty('${escapeAttr(item.uid)}', -1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100 font-bold text-sm">−</button>
+                    <span class="px-2.5 py-0.5 text-xs font-bold text-slate-800">${item.qty}</span>
+                    <button onclick="updateCartQty('${escapeAttr(item.uid)}', 1)" class="px-2 py-0.5 text-slate-600 hover:bg-slate-100 font-bold text-sm">＋</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <input type="text" value="${escapeAttr(item.userNote || "")}" placeholder="商品備註（選填）"
+              onchange="updateCartItemNote('${escapeAttr(item.uid)}', this.value)"
+              class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-orange-400">
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== 結帳視窗驗證與模式切換 ====================
+    function clearBuyerError(fieldId) {
+      const el = document.getElementById(fieldId);
+      if (el) el.classList.remove("border-rose-500", "ring-2", "ring-rose-200");
+      document.getElementById("buyerValidationMsg")?.classList.add("hidden");
+    }
+
+    function openCheckoutModal(mode) {
+      if (allProducts.length > 0 && cart.length > 0) {
+        const removed = reconcileCartWithLatestCatalog(true, false);
+        if (removed) {
+          renderProducts();
+        }
+      }
+
+      if (cart.length === 0) {
+        showToast("購物車目前沒有可結帳的商品喔！");
+        return;
+      }
+
+      const nameEl = document.getElementById("buyerName");
+      const phoneEl = document.getElementById("buyerPhone");
+      const msgEl = document.getElementById("buyerValidationMsg");
+
+      const nameVal = (nameEl?.value || "").trim();
+      const phoneVal = (phoneEl?.value || "").trim();
+      let valid = true;
+
+      if (!nameVal) {
+        nameEl?.classList.add("border-rose-500", "ring-2", "ring-rose-200");
+        valid = false;
+      }
+      if (!phoneVal) {
+        phoneEl?.classList.add("border-rose-500", "ring-2", "ring-rose-200");
+        valid = false;
+      }
+
+      if (!valid) {
+        if (isCartBuyerCollapsed) {
+          toggleCartBuyerSection(false);
+        }
+        msgEl?.classList.remove("hidden");
+        showToast("請先填寫「訂購人」與「聯絡電話」！");
+        (!nameVal ? nameEl : phoneEl)?.focus();
+        return;
+      }
+
+      try {
+        currentOrderId = generateOrderId();
+        isFreeGiftClaimed = false;
+        selectedGiftCounts = {};
+
+        let total = 0;
+        let hasUnpriced = false;
+        const totalItemQty = cart.reduce((s, i) => s + i.qty, 0);
+
+        const countBadgeEl = document.getElementById("checkoutItemCountBadge");
+        if (countBadgeEl) countBadgeEl.textContent = `共 ${cart.length} 項 / ${totalItemQty} 件`;
+
+        const buyerInfoEl = document.getElementById("checkoutBuyerInfo");
+        if (buyerInfoEl) buyerInfoEl.textContent = `${nameVal}｜${phoneVal}`;
+
+        const noteVal = (document.getElementById("buyerNote")?.value || "").trim();
+        const noteRow = document.getElementById("checkoutBuyerNoteRow");
+        if (noteRow) {
+          if (noteVal) {
+            noteRow.textContent = `整筆備註：${noteVal}`;
+            noteRow.classList.remove("hidden");
+          } else {
+            noteRow.classList.add("hidden");
+          }
+        }
+
+        const summaryHtml = cart.map((item, idx) => {
+          let linePrice = "私訊詢價";
+          let unitDetail = "單價：私訊詢價";
+          if (item.price !== null) {
+            const sub = item.price * item.qty;
+            total += sub;
+            linePrice = `NT$ ${sub.toLocaleString()}`;
+            unitDetail = `NT$ ${item.price.toLocaleString()} × ${item.qty} 件`;
+          } else {
+            hasUnpriced = true;
+            unitDetail = `數量：${item.qty} 件（私訊詢價）`;
+          }
+
+          return `
+            <div class="py-3 first:pt-1 last:pb-1 space-y-1.5">
+              <div class="flex items-start gap-3">
+                <div class="w-20 h-20 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                  ${item.img
+                    ? `<img src="${escapeAttr(item.img)}" alt="${escapeAttr(item.name)}" onerror="handleProductImageError(this)" class="w-full h-full object-contain p-1.5"><span class="hidden text-2xl">🎁</span>`
+                    : `<span class="text-2xl">🎁</span>`
+                  }
+                </div>
+                <div class="min-w-0 flex-1 flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-extrabold shrink-0">${idx + 1}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200/80">${escapeHtml(item.zoneName)}</span>
+                      <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">${escapeHtml(item.id)}</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800 leading-snug break-words">${escapeHtml(item.name)}</p>
+                    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1">
+                      <p class="text-[11px] text-slate-500">${unitDetail}</p>
+                      <p class="text-sm font-extrabold text-orange-600">${linePrice}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              ${item.userNote ? `
+                <div class="text-xs text-amber-900 bg-amber-50/90 border border-amber-200/70 rounded-lg px-2.5 py-1.5">
+                  <span class="font-bold">備註：</span>${escapeHtml(item.userNote)}
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+
+        currentCheckoutTotal = total;
+        const amountEl = document.getElementById("checkoutAmount");
+        if (amountEl) amountEl.textContent = `NT$ ${total.toLocaleString()}`;
+
+        const summaryListEl = document.getElementById("checkoutSummaryList");
+        if (summaryListEl) summaryListEl.innerHTML = summaryHtml;
+
+        const unpricedNote = document.getElementById("checkoutUnpricedNote");
+        if (unpricedNote) {
+          if (hasUnpriced) unpricedNote.classList.remove("hidden");
+          else unpricedNote.classList.add("hidden");
+        }
+
+        const liffBadge = document.getElementById("liffDirectBadge");
+        if (liffBadge) {
+          if (isLiffReady && isInLineClient) liffBadge.classList.remove("hidden");
+          else liffBadge.classList.add("hidden");
+        }
+
+        updateGiftPromoSection(total);
+
+        document.getElementById("desktopOrderSuccessView")?.classList.add("hidden");
+        document.getElementById("giftSelectionView")?.classList.add("hidden");
+        document.getElementById("checkoutFormView")?.classList.remove("hidden");
+
+        switchCheckoutMode(mode || "transfer");
+      } catch (err) {
+        console.error("結帳視窗資料準備異常：", err);
+      }
+
+      toggleCart(false);
+
+      const modal = document.getElementById("checkoutModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function switchCheckoutMode(mode) {
+      currentCheckoutMode = mode;
+      const isTransfer = mode === "transfer";
+
+      const codBtn = document.getElementById("switchCodBtn");
+      const transferBtn = document.getElementById("switchTransferBtn");
+      if (codBtn && transferBtn) {
+        if (isTransfer) {
+          transferBtn.className = "py-2 rounded-lg transition bg-white text-orange-600 shadow-2xs";
+          codBtn.className = "py-2 rounded-lg transition text-slate-600 hover:text-slate-900";
+        } else {
+          codBtn.className = "py-2 rounded-lg transition bg-white text-orange-600 shadow-2xs";
+          transferBtn.className = "py-2 rounded-lg transition text-slate-600 hover:text-slate-900";
+        }
+      }
+
+      const headerIconEl = document.getElementById("checkoutHeaderIcon");
+      if (headerIconEl) headerIconEl.textContent = isTransfer ? "🏦" : "🤝";
+
+      const modalTitleEl = document.getElementById("checkoutModalTitle");
+      if (modalTitleEl) modalTitleEl.textContent = isTransfer ? "轉帳取貨結帳確認" : "取貨付款結帳資訊";
+
+      const modalSubEl = document.getElementById("checkoutModalSubtitle");
+      if (modalSubEl) {
+        modalSubEl.textContent = isTransfer
+          ? "請確認取貨地點與時段，通知官方已下單以取得轉帳資訊"
+          : "取貨時再付款即可，請確認取貨地點與時段並傳送訂單";
+      }
+
+      const bankSec = document.getElementById("transferBankSection");
+      const codSec = document.getElementById("codInfoSection");
+
+      if (isTransfer) {
+        bankSec?.classList.remove("hidden");
+        codSec?.classList.add("hidden");
+      } else {
+        bankSec?.classList.add("hidden");
+        codSec?.classList.remove("hidden");
+      }
+
+      const copyBtn = document.getElementById("copyOrderActionBtn");
+      if (copyBtn) {
+        copyBtn.textContent = isTransfer ? "複製轉帳取貨訂單明細" : "複製取貨付款訂單";
+      }
+
+      const lineBtnText = document.getElementById("lineOrderActionText");
+      if (lineBtnText) {
+        lineBtnText.textContent = isTransfer ? "通知官方已下單，取得轉帳資訊" : "確認訂單・通知官方 LINE";
+      }
+
+      const confirmGiftBtnText = document.getElementById("confirmGiftCheckoutBtnText");
+      if (confirmGiftBtnText) {
+        confirmGiftBtnText.textContent = isTransfer
+          ? "確認小禮物並通知官方已下單，取得轉帳資訊"
+          : "確認選擇小禮物並立即結帳（傳送官方 LINE）";
+      }
+    }
+
+    function closeCheckoutModal() {
+      const modal = document.getElementById("checkoutModal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // ==================== 滿額贈送小禮物活動與「繼續挑選」返回邏輯 ====================
+    function getGiftTierInfo(totalAmount) {
+      if (totalAmount >= 300) {
+        const tierCount = Math.floor(totalAmount / 100);
+        const tierThreshold = tierCount * 100;
+        return {
+          eligible: true,
+          tierThreshold: tierThreshold,
+          maxSelect: tierCount,
+          unlockedDesc: "實用文具小物、童趣貼紙/小卡包、迷你小玩具、居家生活小物"
+        };
+      }
+      if (totalAmount >= 200) {
+        return {
+          eligible: true,
+          tierThreshold: 200,
+          maxSelect: 2,
+          unlockedDesc: "實用文具小物、童趣貼紙/小卡包、迷你小玩具"
+        };
+      }
+      if (totalAmount >= 100) {
+        return {
+          eligible: true,
+          tierThreshold: 100,
+          maxSelect: 1,
+          unlockedDesc: "實用文具小物、童趣貼紙/小卡包"
+        };
+      }
+      return {
+        eligible: false,
+        tierThreshold: 0,
+        maxSelect: 0,
+        unlockedDesc: ""
+      };
+    }
+
+    function getTotalSelectedGiftCount() {
+      return Object.values(selectedGiftCounts).reduce((sum, n) => sum + (parseInt(n, 10) || 0), 0);
+    }
+
+    function updateGiftPromoSection(totalAmount) {
+      const card = document.getElementById("giftPromoCard");
+      const titleEl = document.getElementById("giftPromoTitle");
+      const subCountEl = document.getElementById("giftPromoSubCount");
+      const statusText = document.getElementById("giftPromoStatusText");
+      const btn = document.getElementById("claimGiftBtn");
+      if (!card || !titleEl || !statusText || !btn) return;
+
+      card.classList.remove("hidden");
+      const tier = getGiftTierInfo(totalAmount);
+      if (!tier.eligible) {
+        isFreeGiftClaimed = false;
+        selectedGiftCounts = {};
+        const diff = Math.max(0, FREE_GIFT_MIN_THRESHOLD - totalAmount);
+        titleEl.textContent = "滿 100 元贈送小禮物活動";
+        if (subCountEl) {
+          subCountEl.textContent = "";
+          subCountEl.classList.add("hidden");
+        }
+        statusText.textContent = `再加購 NT$ ${diff.toLocaleString()}，滿 100 元即可免費選小禮物！`;
+        btn.textContent = "🎁 滿100元會有小禮物喔";
+        btn.className = "w-full py-2.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center justify-center gap-1 text-center";
+        return;
+      }
+
+      titleEl.textContent = `滿 NT$ ${tier.tierThreshold} 贈送小禮物`;
+      if (subCountEl) {
+        subCountEl.textContent = `（任選 ${tier.maxSelect} 個小禮物）`;
+        subCountEl.classList.remove("hidden");
+      }
+      statusText.textContent = `🎉 已解鎖「${tier.unlockedDesc}」`;
+      btn.textContent = `🎁 挑選 ${tier.maxSelect} 個小禮物並結帳 →`;
+      btn.className = "w-full py-2.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white transition flex items-center justify-center gap-1 shadow-xs animate-pulse text-center";
+    }
+
+    function handleGiftPromoBtnClick() {
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      if (!tier.eligible) {
+        const diff = Math.max(0, FREE_GIFT_MIN_THRESHOLD - currentCheckoutTotal);
+        showToast(`🎁 滿100元會有小禮物喔！目前還差 NT$ ${diff.toLocaleString()}，點「繼續挑選」就能加購～`);
+        return;
+      }
+      openGiftSelectionPage();
+    }
+
+    function continueShoppingFromCheckout() {
+      closeCheckoutModal();
+
+      const overlay = document.getElementById("cartOverlay");
+      const drawer = document.getElementById("cartDrawer");
+      const edgeCollapseBtn = document.getElementById("cartEdgeCollapseBtn");
+      const miniTab = document.getElementById("cartSideMiniTab");
+      const mobileFloatingBar = document.getElementById("mobileFloatingCartBar");
+
+      if (overlay) overlay.classList.add("hidden");
+      if (drawer) drawer.classList.add("translate-x-full");
+      if (edgeCollapseBtn) {
+        edgeCollapseBtn.classList.add("hidden");
+        edgeCollapseBtn.classList.remove("flex");
+      }
+      if (mobileFloatingBar) {
+        mobileFloatingBar.classList.remove("translate-y-full", "opacity-0", "pointer-events-none");
+      }
+
+      if (cart.length > 0 && miniTab && window.innerWidth >= 1024) {
+        isCartSideCollapsed = true;
+        miniTab.classList.remove("hidden");
+        miniTab.classList.add("flex");
+      } else if (miniTab) {
+        isCartSideCollapsed = false;
+        miniTab.classList.add("hidden");
+        miniTab.classList.remove("flex");
+      }
+
+      showToast("已返回商品頁面，歡迎繼續挑選好物 🛍️");
+    }
+
+    function openGiftSelectionPage() {
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      if (!tier.eligible) {
+        showToast("消費滿 NT$ 100 即可開啟小禮物挑選喔！");
+        return;
+      }
+      Object.keys(selectedGiftCounts).forEach(gid => {
+        const opt = FREE_GIFT_OPTIONS.find(g => g.id === gid);
+        if (!opt || currentCheckoutTotal < opt.minAmount) {
+          delete selectedGiftCounts[gid];
+        }
+      });
+
+      const formView = document.getElementById("checkoutFormView");
+      const successView = document.getElementById("desktopOrderSuccessView");
+      const giftView = document.getElementById("giftSelectionView");
+
+      if (formView) formView.classList.add("hidden");
+      if (successView) successView.classList.add("hidden");
+      if (giftView) giftView.classList.remove("hidden");
+
+      renderGiftOptionsGrid();
+
+      const headerIcon = document.getElementById("checkoutHeaderIcon");
+      const modalTitle = document.getElementById("checkoutModalTitle");
+      const modalSubtitle = document.getElementById("checkoutModalSubtitle");
+      if (headerIcon) headerIcon.textContent = "🎁";
+      if (modalTitle) modalTitle.textContent = `滿 ${tier.tierThreshold} 元小禮物挑選區（任選 ${tier.maxSelect} 個）`;
+      if (modalSubtitle) modalSubtitle.textContent = `目前已解鎖 ${tier.unlockedDesc}，任選 ${tier.maxSelect} 個後按下方按鈕立即結帳`;
+
+      const badge = document.getElementById("giftSelectionTierBadge");
+      if (badge) badge.textContent = `🎉 滿 ${tier.tierThreshold} 元・任選 ${tier.maxSelect} 個`;
+
+      const guideTitle = document.getElementById("giftSelectionGuideTitle");
+      if (guideTitle) {
+        guideTitle.innerHTML = `<span>🎁</span> 請任選 ${tier.maxSelect} 個免費小禮物`;
+      }
+
+      const confirmGiftBtnText = document.getElementById("confirmGiftCheckoutBtnText");
+      if (confirmGiftBtnText) {
+        confirmGiftBtnText.textContent = currentCheckoutMode === "transfer"
+          ? "確認小禮物並通知官方已下單，取得轉帳資訊"
+          : "確認選擇小禮物並立即結帳（傳送官方 LINE）";
+      }
+    }
+
+    function backFromGiftSelection() {
+      isFreeGiftClaimed = false;
+      document.getElementById("giftSelectionView").classList.add("hidden");
+      document.getElementById("checkoutFormView").classList.remove("hidden");
+      switchCheckoutMode(currentCheckoutMode);
+    }
+
+    function changeGiftOptionQty(giftId, delta) {
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      const opt = FREE_GIFT_OPTIONS.find(g => g.id === giftId);
+      if (!opt || currentCheckoutTotal < opt.minAmount) {
+        showToast(`此選項需消費滿 NT$ ${opt ? opt.minAmount : 200} 才會解鎖喔！`);
+        return;
+      }
+
+      const cur = selectedGiftCounts[giftId] || 0;
+      const totalSelected = getTotalSelectedGiftCount();
+
+      if (delta > 0) {
+        if (tier.maxSelect === 1) {
+          selectedGiftCounts = { [giftId]: 1 };
+        } else if (totalSelected >= tier.maxSelect) {
+          showToast(`目前金額最多可選 ${tier.maxSelect} 個小禮物，請先減少其他項目再選擇`);
+          return;
+        } else {
+          selectedGiftCounts[giftId] = cur + 1;
+        }
+      } else if (delta < 0) {
+        if (cur <= 1) {
+          delete selectedGiftCounts[giftId];
+        } else {
+          selectedGiftCounts[giftId] = cur - 1;
+        }
+      }
+
+      renderGiftOptionsGrid();
+    }
+
+    function toggleGiftCardClick(giftId) {
+      const opt = FREE_GIFT_OPTIONS.find(g => g.id === giftId);
+      if (!opt || currentCheckoutTotal < opt.minAmount) {
+        showToast(`此選項需消費滿 NT$ ${opt ? opt.minAmount : 200} 才會解鎖喔！`);
+        return;
+      }
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      const cur = selectedGiftCounts[giftId] || 0;
+      if (tier.maxSelect === 1) {
+        if (cur > 0) delete selectedGiftCounts[giftId];
+        else selectedGiftCounts = { [giftId]: 1 };
+        renderGiftOptionsGrid();
+        return;
+      }
+      const totalSelected = getTotalSelectedGiftCount();
+      if (totalSelected < tier.maxSelect) {
+        selectedGiftCounts[giftId] = cur + 1;
+      } else if (cur > 0) {
+        if (cur <= 1) delete selectedGiftCounts[giftId];
+        else selectedGiftCounts[giftId] = cur - 1;
+      } else {
+        showToast(`目前已選滿 ${tier.maxSelect} 個小禮物囉！`);
+        return;
+      }
+      renderGiftOptionsGrid();
+    }
+
+    function renderGiftOptionsGrid() {
+      const grid = document.getElementById("giftOptionsGrid");
+      if (!grid) return;
+
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      const totalSelected = getTotalSelectedGiftCount();
+
+      const countBadge = document.getElementById("giftSelectedCountBadge");
+      if (countBadge) {
+        countBadge.textContent = `已選 ${totalSelected} / ${tier.maxSelect} 個`;
+        countBadge.className = totalSelected === tier.maxSelect
+          ? "text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500 text-white shadow-2xs"
+          : "text-xs font-extrabold px-2.5 py-1 rounded-full bg-white text-rose-600 border border-rose-200 shadow-2xs";
+      }
+
+      grid.innerHTML = FREE_GIFT_OPTIONS.map(opt => {
+        const isUnlocked = currentCheckoutTotal >= opt.minAmount;
+        const qty = isUnlocked ? (selectedGiftCounts[opt.id] || 0) : 0;
+        const isSelected = qty > 0;
+
+        if (!isUnlocked) {
+          return `
+            <div onclick="showToast('消費滿 NT$ ${opt.minAmount} 即可解鎖「${escapeAttr(opt.title)}」！')"
+              class="p-3.5 rounded-2xl border border-slate-200 bg-slate-100/80 opacity-65 flex items-center justify-between gap-3 cursor-not-allowed">
+              <div class="flex items-center gap-3 flex-1">
+                <span class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl shrink-0 grayscale">${opt.icon}</span>
+                <span class="text-sm sm:text-[15px] font-bold text-slate-500 leading-snug">${escapeHtml(opt.title)}</span>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-500 shrink-0">🔒 滿${opt.minAmount}解鎖</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div onclick="toggleGiftCardClick('${escapeAttr(opt.id)}')"
+            class="p-3.5 rounded-2xl border-2 transition cursor-pointer flex items-center justify-between gap-3 ${
+              isSelected
+                ? "border-rose-500 bg-rose-50/75 shadow-xs"
+                : "border-slate-200 bg-white hover:border-rose-300 hover:bg-rose-50/30"
+            }">
+            <div class="flex items-center gap-3 flex-1">
+              <span class="w-10 h-10 rounded-xl bg-white border border-rose-100 flex items-center justify-center text-xl shrink-0 shadow-2xs">${opt.icon}</span>
+              <span class="text-sm sm:text-[15px] font-extrabold text-slate-800 leading-snug">${escapeHtml(opt.title)}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+              ${tier.maxSelect === 1 ? `
+                <button type="button" onclick="toggleGiftCardClick('${escapeAttr(opt.id)}')"
+                  class="px-3 py-1.5 rounded-full text-xs font-extrabold transition ${
+                    isSelected ? "bg-rose-500 text-white" : "bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-600"
+                  }">
+                  ${isSelected ? "✓ 已選" : "選擇"}
+                </button>
+              ` : `
+                <div class="inline-flex items-center bg-white border border-rose-200 rounded-xl overflow-hidden shadow-2xs">
+                  <button type="button" onclick="changeGiftOptionQty('${escapeAttr(opt.id)}', -1)"
+                    class="w-8 h-8 flex items-center justify-center text-slate-600 hover:bg-rose-50 font-extrabold text-sm">−</button>
+                  <span class="w-7 text-center text-xs font-extrabold ${isSelected ? "text-rose-600" : "text-slate-400"}">${qty}</span>
+                  <button type="button" onclick="changeGiftOptionQty('${escapeAttr(opt.id)}', 1)"
+                    class="w-8 h-8 flex items-center justify-center text-rose-600 hover:bg-rose-50 font-extrabold text-sm">＋</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getSelectedGiftsSummaryText() {
+      const parts = [];
+      FREE_GIFT_OPTIONS.forEach(opt => {
+        const qty = selectedGiftCounts[opt.id] || 0;
+        if (qty > 0 && currentCheckoutTotal >= opt.minAmount) {
+          parts.push(`${opt.title} ×${qty}`);
+        }
+      });
+      return parts.join("、");
+    }
+
+    async function confirmGiftAndCheckout() {
+      const tier = getGiftTierInfo(currentCheckoutTotal);
+      const totalSelected = getTotalSelectedGiftCount();
+      if (totalSelected === 0) {
+        showToast(`請先點選您喜歡的小禮物（可任選 ${tier.maxSelect} 個）！`);
+        return;
+      }
+      isFreeGiftClaimed = true;
+      document.getElementById("giftSelectionView").classList.add("hidden");
+      await confirmOrderToLine();
+    }
+
+    async function skipGiftAndCheckout() {
+      isFreeGiftClaimed = false;
+      selectedGiftCounts = {};
+      document.getElementById("giftSelectionView").classList.add("hidden");
+      await confirmOrderToLine();
+    }
+
+    // ==================== 剪貼簿複製與 LINE / 試算表雙軌同步 ====================
+    function copyTextToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (successMsg) showToast(successMsg);
+        }).catch(() => {
+          fallbackCopyText(text, successMsg);
+        });
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (successMsg) showToast(successMsg);
+      } catch (e) {
+        if (successMsg) showToast("複製失敗，請手動選取文字複製");
+      }
+    }
+
+    function copyAmount() {
+      copyTextToClipboard(String(currentCheckoutTotal), "已複製金額：" + currentCheckoutTotal);
+    }
+
+    function copyLineOaId() {
+      copyTextToClipboard(LINE_OA_ID, "已複製官方 LINE ID：" + LINE_OA_ID);
+    }
+
+    function finishDesktopOrder() {
+      resetOrderAndCartState();
+      closeCheckoutModal();
+      showToast("感謝您的訂購！已清空購物車與訂購資料 🎉");
+    }
+
+    function buildStructuredOrderPayload(mode) {
+      if (cart.length === 0) return null;
+
+      const orderId = currentOrderId || generateOrderId();
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const note = document.getElementById("buyerNote").value.trim();
+      const locationRadio = document.querySelector('input[name="pickupLocation"]:checked');
+      const timeRadio = document.querySelector('input[name="pickupTime"]:checked');
+      const pickupLocation = locationRadio ? locationRadio.value : "樂學補習班櫃檯(澎湖縣馬公市西文里新店北路67號)";
+      const pickupTime = timeRadio ? timeRadio.value : "星期一.三.四.五 13：30~18：00";
+
+      let total = 0;
+      let totalQty = 0;
+      let hasUnpriced = false;
+
+      const structuredItems = cart.map((item) => {
+        totalQty += item.qty;
+        let subtotal = null;
+        if (item.price !== null) {
+          subtotal = item.price * item.qty;
+          total += subtotal;
+        } else {
+          hasUnpriced = true;
+        }
+        return {
+          uid: item.uid,
+          zoneKey: item.zoneKey,
+          zoneName: item.zoneName,
+          id: item.id,
+          name: item.name,
+          qty: item.qty,
+          price: item.price,
+          subtotal: subtotal,
+          userNote: item.userNote || ""
+        };
+      });
+
+      const itemsSummary = structuredItems.map((item, idx) => {
+        const pricePart = item.subtotal !== null ? `NT$${item.subtotal}` : "私訊詢價";
+        const notePart = item.userNote ? `（備註:${item.userNote}）` : "";
+        return `${idx + 1}.[${item.zoneName}|${item.id}] ${item.name} x${item.qty} (${pricePart})${notePart}`;
+      }).join("\n");
+
+      const tier = getGiftTierInfo(total);
+      const selectedGiftsText = getSelectedGiftsSummaryText();
+      const hasClaimedGift = tier.eligible && isFreeGiftClaimed && Boolean(selectedGiftsText);
+      const giftSummaryLine = hasClaimedGift
+        ? `\n🎁 滿${tier.tierThreshold}贈禮（任選${tier.maxSelect}個）：${selectedGiftsText}`
+        : "";
+      const combinedBuyerNote = [
+        note,
+        hasClaimedGift ? `【滿${tier.tierThreshold}贈禮】${selectedGiftsText}` : ""
+      ].filter(Boolean).join("｜");
+
+      return {
+        orderId: orderId,
+        orderTime: new Date().toLocaleString("zh-TW", { hour12: false }),
+        buyerName: name,
+        buyerPhone: phone,
+        lineName: customerLineName || "",
+        paymentMode: mode === "transfer" ? "轉帳取貨（待取得轉帳資訊）" : "取貨付款",
+        last5: "",
+        pickupLocation: pickupLocation,
+        pickupTime: pickupTime,
+        itemsSummary: itemsSummary + giftSummaryLine,
+        totalQty: totalQty,
+        totalAmount: hasUnpriced ? `${total}（另含詢價品項）` : total,
+        buyerNote: combinedBuyerNote,
+        items: structuredItems
+      };
+    }
+
+    function syncOrderToGoogleSheet(payload) {
+      const webhookUrl = String(GAS_WEBHOOK_URL || "").trim();
+      if (!webhookUrl || !payload) return;
+      if (syncedOrderIds.has(payload.orderId)) return;
+      syncedOrderIds.add(payload.orderId);
+
+      applyLocalStockDeduction(payload.items);
+
+      try {
+        fetch(webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        }).catch((err) => {
+          console.warn("試算表背景寫入提示：", err);
+        });
+      } catch (e) {
+        console.warn("試算表連線異常：", e);
+      }
+
+      setTimeout(() => {
+        syncLiveCatalogFromGAS(true);
+      }, 2500);
+    }
+
+    function buildOrderText(mode) {
+      if (cart.length === 0) return lastSubmittedOrderText || null;
+
+      const orderId = currentOrderId || generateOrderId();
+      const name = document.getElementById("buyerName").value.trim();
+      const phone = document.getElementById("buyerPhone").value.trim();
+      const note = document.getElementById("buyerNote").value.trim();
+      const locationRadio = document.querySelector('input[name="pickupLocation"]:checked');
+      const timeRadio = document.querySelector('input[name="pickupTime"]:checked');
+      const pickupLocation = locationRadio ? locationRadio.value : "樂學補習班櫃檯(澎湖縣馬公市西文里新店北路67號)";
+      const pickupTime = timeRadio ? timeRadio.value : "星期一.三.四.五 13：30~18：00";
+
+      let total = 0;
+      let totalQty = 0;
+      let hasUnpriced = false;
+      const lines = cart.map((item, idx) => {
+        totalQty += item.qty;
+        const itemLines = [`${idx + 1}. 【${item.zoneName}｜${item.id}】${item.name}`];
+        if (item.price !== null) {
+          const subtotal = item.price * item.qty;
+          total += subtotal;
+          itemLines.push(`   數量：${item.qty} 件（單價 NT$ ${item.price.toLocaleString()}）｜小計：NT$ ${subtotal.toLocaleString()}`);
+        } else {
+          hasUnpriced = true;
+          itemLines.push(`   數量：${item.qty} 件｜小計：私訊詢價`);
+        }
+        if (item.userNote) {
+          itemLines.push(`   備註：${item.userNote}`);
+        }
+        return itemLines.join("\n");
+      });
+
+      let text = `【${STORE_NAME} 訂購單】\n`;
+      text += `訂單編號：${orderId}\n\n`;
+      text += `■ 訂購資訊\n`;
+      text += `訂購人：${name}\n`;
+      text += `聯絡電話：${phone}\n`;
+      text += `結帳方式：${mode === "transfer" ? "轉帳取貨" : "取貨付款"}\n`;
+      text += `取貨地點：${pickupLocation}\n`;
+      text += `取貨時間：${pickupTime}\n`;
+      if (note) text += `整筆備註：${note}\n`;
+
+      text += `\n■ 訂購明細（共 ${cart.length} 項 / ${totalQty} 件）\n`;
+      text += `━━━━━━━━━━━━━━\n`;
+      text += lines.join("\n\n") + `\n`;
+      text += `━━━━━━━━━━━━━━\n`;
+      text += `預估總金額：NT$ ${total.toLocaleString()}` + (hasUnpriced ? "（另含私訊詢價品項）" : "");
+
+      const tier = getGiftTierInfo(total);
+      const selectedGiftsText = getSelectedGiftsSummaryText();
+      if (tier.eligible && isFreeGiftClaimed && selectedGiftsText) {
+        text += `\n🎁 滿${tier.tierThreshold}贈禮（任選${tier.maxSelect}個）：${selectedGiftsText}`;
+      }
+
+      if (mode === "transfer") {
+        text += `\n\n📢 通知官方已下單，請提供轉帳資訊，謝謝！`;
+      }
+
+      lastSubmittedOrderText = text;
+      return text;
+    }
+
+    // ==================== 電腦／手機智慧喚醒官方 LINE（未安裝時於網頁內彈出 QR Code 與複製視窗） ====================
+    let currentLineFallbackUrl = LINE_OA_URL;
+
+    function openLineFallbackModal(fallbackUrl, hasOrderText = false) {
+      currentLineFallbackUrl = fallbackUrl || LINE_OA_URL;
+      const modal = document.getElementById("lineFallbackModal");
+      const orderNotice = document.getElementById("lineFallbackOrderNotice");
+      const directAnchor = document.getElementById("lineFallbackDirectAnchor");
+      const linkBtn = document.getElementById("copyLineFallbackLinkBtn");
+
+      if (orderNotice) {
+        if (hasOrderText) orderNotice.classList.remove("hidden");
+        else orderNotice.classList.add("hidden");
+      }
+      if (directAnchor) {
+        directAnchor.href = currentLineFallbackUrl;
+      }
+      if (linkBtn) {
+        linkBtn.innerHTML = hasOrderText
+          ? `<span>📋</span><span>再次複製訂單明細</span>`
+          : `<span>🔗</span><span>複製官方連結</span>`;
+      }
+
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeLineFallbackModal() {
+      const modal = document.getElementById("lineFallbackModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function copyLineFallbackLink() {
+      if (currentLineFallbackUrl.includes("/oaMessage/") && lastSubmittedOrderText) {
+        copyTextToClipboard(lastSubmittedOrderText, "已再次複製完整訂單明細！");
+      } else {
+        copyTextToClipboard(LINE_OA_URL, "已複製官方 LINE 連結：" + LINE_OA_URL);
+      }
+    }
+
+    function openOfficialLineSmart(e, customText = "") {
+      const rawId = String(LINE_OA_ID || "@661lxdyd").trim();
+      const normalizedId = rawId.startsWith("@") ? rawId : `@${rawId}`;
+      const encodedId = encodeURIComponent(normalizedId);
+      const hasText = Boolean(String(customText || "").trim());
+      const encodedText = hasText ? encodeURIComponent(customText) : "";
+
+      const webFallbackUrl = hasText
+        ? `https://line.me/R/oaMessage/${encodedId}/?${encodedText}`
+        : LINE_OA_URL;
+
+      const appSchemeUrl = hasText
+        ? `line://oaMessage/${encodedId}/?${encodedText}`
+        : `line://ti/p/${normalizedId}`;
+
+      // 手機／平板端：維持標準網址交由系統喚醒 LINE App
+      if (isMobileDevice()) {
+        if (e) {
+          e.preventDefault();
+          window.location.href = webFallbackUrl;
+        }
+        return;
+      }
+
+      // 電腦端：攔截預設開啟網頁行為，優先嘗試喚醒電腦版 LINE 應用程式
+      if (e) e.preventDefault();
+
+      let isAppOpened = false;
+      const handleBlur = () => {
+        isAppOpened = true;
+      };
+      window.addEventListener("blur", handleBlur);
+
+      window.location.href = appSchemeUrl;
+
+      // 1.5 秒內若視窗未失焦（代表未安裝電腦版 LINE），改在網頁內顯示 QR Code 與複製連結提示視窗
+      setTimeout(() => {
+        window.removeEventListener("blur", handleBlur);
+        if (!isAppOpened && document.hasFocus()) {
+          openLineFallbackModal(webFallbackUrl, hasText);
+        }
+      }, 1500);
+    }
+
+    function initSmartLineButtons() {
+      document.querySelectorAll(".line-oa-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => openOfficialLineSmart(e));
+      });
+    }
+
+    function isMobileDevice() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+
+    function buildLineOrderUrl(orderText) {
+      if (!isMobileDevice()) {
+        return LINE_OA_URL;
+      }
+      const rawId = String(LINE_OA_ID || "").trim();
+      if (!rawId) return LINE_OA_URL;
+      const normalizedId = rawId.startsWith("@") ? rawId : `@${rawId}`;
+      const encodedId = encodeURIComponent(normalizedId);
+      const encodedText = encodeURIComponent(orderText);
+      return `https://line.me/R/oaMessage/${encodedId}/?${encodedText}`;
+    }
+
+    function copyCheckoutOrder() {
+      const text = buildOrderText(currentCheckoutMode);
+      if (!text) return;
+      const msg = currentCheckoutMode === "transfer"
+        ? "已複製完整轉帳取貨訂單明細！"
+        : "已複製完整取貨付款訂單明細！";
+      copyTextToClipboard(text, msg);
+    }
+
+    let isSubmittingOrder = false;
+
+    async function confirmOrderToLine() {
+      if (isSubmittingOrder) return;
+      const text = buildOrderText(currentCheckoutMode);
+      if (!text) return;
+
+      isSubmittingOrder = true;
+      const actionBtn = document.getElementById("lineOrderActionBtn");
+      const actionText = document.getElementById("lineOrderActionText");
+      const originalLabel = actionText ? actionText.textContent : "";
+      if (actionBtn) actionBtn.disabled = true;
+
+      const isTransferMode = currentCheckoutMode === "transfer";
+      const payload = buildStructuredOrderPayload(currentCheckoutMode);
+      const submittedOrderId = payload ? payload.orderId : currentOrderId;
+      copyTextToClipboard(text, "");
+
+      try {
+        // 情況 1：在官方 LINE 內開啟（LIFF 模式）
+        if (isLiffReady && isInLineClient && typeof liff !== "undefined") {
+          if (actionText) actionText.textContent = "正在通知官方並傳送訂單...";
+
+          try {
+            await liff.sendMessages([
+              {
+                type: "text",
+                text: text
+              }
+            ]);
+
+            if (payload && payload.items) {
+              applyLocalStockDeduction(payload.items);
+            }
+
+            resetOrderAndCartState();
+            showToast(isTransferMode
+              ? "✅ 已通知官方下單，請留意官方 LINE 回覆轉帳資訊！"
+              : "✅ 訂單已成功送出，購物車與訂購資料已自動清空！");
+            closeCheckoutModal();
+            setTimeout(() => {
+              try {
+                liff.closeWindow();
+              } catch (e) {}
+            }, 1500);
+            return;
+          } catch (err) {
+            console.warn("LIFF sendMessages 未送出或失敗：", err);
+            showToast("⚠️ 訊息尚未送出，訂單未成立（庫存未扣減）");
+            return;
+          }
+        }
+
+        const isMobile = isMobileDevice();
+        const hasOaId = Boolean(String(LINE_OA_ID || "").trim());
+        const successTitleEl = document.getElementById("desktopSuccessTitleText");
+        const successDescEl = document.getElementById("desktopSuccessDescText");
+        const successTransferHintEl = document.getElementById("desktopSuccessTransferHint");
+
+        // 情況 2：手機／平板外部瀏覽器（Safari / Chrome）
+        if (isMobile && hasOaId) {
+          const targetUrl = buildLineOrderUrl(text);
+          resetOrderAndCartState();
+
+          document.getElementById("checkoutFormView").classList.add("hidden");
+          document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+          document.getElementById("checkoutHeaderIcon").textContent = "💬";
+          document.getElementById("checkoutModalTitle").textContent = isTransferMode
+            ? "請在 LINE 送出以取得轉帳資訊"
+            : "請在 LINE 按下「送出」完成訂購";
+          document.getElementById("checkoutModalSubtitle").textContent = isTransferMode
+            ? "已為您複製訂單明細，請在官方 LINE 按下送出即可取得轉帳資訊"
+            : "已為您自動清空購物車與訂購資料，請在 LINE 送出訂單";
+          document.getElementById("desktopSuccessOrderId").textContent = submittedOrderId;
+          if (successTitleEl) {
+            successTitleEl.textContent = "訂單已建立，請在 LINE 送出通知官方！";
+          }
+          if (successDescEl) {
+            successDescEl.innerHTML = isTransferMode
+              ? "您的購物車與訂購人資料已自動清空，同時已為您<strong>複製好完整訂單明細</strong>。請在官方 LINE 送出訊息通知我們已下單，客服將立即回覆轉帳資訊！"
+              : "您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。請在 LINE 聊天室按下送出即可！";
+          }
+          if (successTransferHintEl) {
+            if (isTransferMode) successTransferHintEl.classList.remove("hidden");
+            else successTransferHintEl.classList.add("hidden");
+          }
+
+          showToast(isTransferMode
+            ? "正在開啟官方 LINE，送出訂單即可取得轉帳資訊！"
+            : "正在開啟官方 LINE，請務必按下「送出」才算完成訂購！");
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 400);
+        } else {
+          // 情況 3：電腦版 → 同步寫入試算表、複製完整訂單明細、自動開啟官方 LINE 連結並清空購物車
+          syncOrderToGoogleSheet(payload);
+          resetOrderAndCartState();
+
+          // 電腦版自動嘗試直接喚醒桌面版 LINE（並帶入完整訂單明細），未安裝則備援開啟網頁
+          try {
+            openOfficialLineSmart(null, text);
+          } catch (openErr) {
+            console.warn("自動開啟官方 LINE 視窗提示：", openErr);
+          }
+
+          document.getElementById("checkoutFormView").classList.add("hidden");
+          document.getElementById("desktopOrderSuccessView").classList.remove("hidden");
+          document.getElementById("checkoutHeaderIcon").textContent = "✅";
+          document.getElementById("checkoutModalTitle").textContent = "✅ 已通知官方！訂單已成功送出";
+          document.getElementById("checkoutModalSubtitle").textContent = "已通知官方並自動開啟官方 LINE 視窗，訂單明細已複製且同步寫入試算表";
+          document.getElementById("desktopSuccessOrderId").textContent = submittedOrderId;
+          if (successTitleEl) {
+            successTitleEl.textContent = "✅ 已通知官方！訂單已成功送出";
+          }
+          if (successDescEl) {
+            successDescEl.innerHTML = "已通知官方並為您自動開啟官方 LINE 視窗！您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。";
+          }
+          if (successTransferHintEl) {
+            if (isTransferMode) successTransferHintEl.classList.remove("hidden");
+            else successTransferHintEl.classList.add("hidden");
+          }
+          showToast("✅ 已通知官方並開啟官方 LINE！訂單明細已自動複製");
+        }
+      } finally {
+        isSubmittingOrder = false;
+        if (actionBtn) actionBtn.disabled = false;
+        if (actionText && originalLabel) actionText.textContent = originalLabel;
+      }
+    }
+
+    // ==================== 安全跳脫與提示工具 ====================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      if (!msg) return;
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2800);
+    }
+
+    // 頁面載入後初始化
+    window.addEventListener("DOMContentLoaded", () => {
+      initSmartLineButtons();
+      applySidebarWidth(sidebarCurrentWidth, false);
+      initSidebarResizer();
+      initLiff();
+      renderZoneNavigation();
+      renderCart();
+      loadAllZones(false);
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          syncLiveCatalogFromGAS(true);
+        }
+      });
+      window.addEventListener("focus", () => {
+        syncLiveCatalogFromGAS(true);
+      });
+
+      setInterval(() => {
+        if (document.visibilityState === "visible") {
+          syncLiveCatalogFromGAS(true);
+        }
+      }, 10000);
+
+      setInterval(() => {
+        if (document.visibilityState === "visible") {
+          backgroundRefreshFallbackCSVs();
+        }
+      }, 45000);
+    });
+  </script>
+</body>
+</html>
