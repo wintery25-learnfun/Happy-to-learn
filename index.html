@@ -164,7 +164,7 @@
     <!-- 頁首購買須知公告列 -->
     <div class="bg-rose-50/95 border-t border-rose-200/80 px-3 py-2 text-center">
       <p class="text-xs sm:text-sm font-extrabold text-rose-700 tracking-wide leading-snug">
-        ⚠️ 全館商品售出概不退換,購買前請確認尺寸.款式
+        ⚠️ 全館商品售出概不退換，購買前請確認尺寸.款式
       </p>
     </div>
   </header>
@@ -261,7 +261,7 @@
 
           <!-- 置中二手銅板價溫馨提醒 -->
           <p class="text-xs sm:text-sm md:text-base font-bold text-amber-900/90 leading-relaxed max-w-3xl mx-auto text-center">
-            全館商品有新有舊，無特別標註就是二手物品喔~<br>希望大家可以用銅板價買回自己喜歡的商品 😊
+            全館商品有新有舊，無特別標註就是二手物品喔<br>希望大家可以用銅板價買回自己喜歡的商品 😊
           </p>
 
           <!-- 置中專區主標題與副標題 -->
@@ -412,8 +412,8 @@
       <!-- 頁尾（含退換貨須知公告） -->
       <footer class="bg-white border-t border-slate-200 py-7 px-4 text-center text-sm text-slate-500 space-y-2.5 mt-auto">
         <p class="font-extrabold text-base sm:text-lg text-slate-800">樂學歡樂賣</p>
-        <p class="font-extrabold text-rose-600">全館商品售出概不退換,購買前請確認尺寸.款式</p>
-        <p class="text-slate-600 max-w-2xl mx-auto leading-relaxed text-center">全館商品有新有舊，無特別標註就是二手物品喔~<br>希望大家可以用銅板價買回自己喜歡的商品 😊</p>
+        <p class="font-extrabold text-rose-600">全館商品售出概不退換，購買前請確認尺寸.款式</p>
+        <p class="text-slate-600 max-w-2xl mx-auto leading-relaxed text-center">全館商品有新有舊，無特別標註就是二手物品喔<br>希望大家可以用銅板價買回自己喜歡的商品 😊</p>
         <p class="pt-1">
           訂購與商品詢問請洽：
           <a href="https://lin.ee/v7rBInL" target="_blank" rel="noopener noreferrer" class="line-oa-btn text-[#06C755] font-extrabold hover:underline">
@@ -633,7 +633,7 @@
             <label for="buyerName" class="block text-xs font-bold text-slate-700 mb-1">
               訂購人：<span class="text-rose-500">*</span>
             </label>
-            <input id="buyerName" type="text" placeholder="請輸入姓名（必填）" oninput="onBuyerFieldChange('buyerName')"
+            <input id="buyerName" type="text" placeholder="請輸入訂購人（必填）" oninput="onBuyerFieldChange('buyerName')"
               class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-400 transition">
           </div>
           <div>
@@ -670,18 +670,18 @@
         <div class="grid grid-cols-2 gap-2.5">
           <button onclick="openCheckoutModal('cod')"
             class="py-3 px-3 bg-white border-2 border-orange-500 text-orange-600 hover:bg-orange-50 rounded-xl font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-1.5">
-            <span>🤝</span> <span>取貨付款</span>
+            <span>🤝</span> <span>面交取貨付款</span>
           </button>
           <button onclick="openCheckoutModal('transfer')"
             class="py-3 px-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-extrabold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-1.5">
-            <span>🏦</span> <span>轉帳取貨</span>
+            <span>🏦</span> <span>轉帳面交取貨</span>
           </button>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- ==================== 結帳視窗 Modal（取貨付款 / 轉帳取貨 / 滿額贈禮 / 跳轉確認頁） ==================== -->
+  <!-- ==================== 結帳視窗 Modal（面交取貨付款 / 轉帳面交取貨 / 滿額贈禮 / 跳轉確認頁） ==================== -->
   <div id="checkoutModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-2.5 sm:p-4" onclick="closeCheckoutModal()">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl" onclick="event.stopPropagation()">
       <!-- 頂部標題 -->
@@ -691,8 +691,8 @@
             🏦
           </div>
           <div class="min-w-0">
-            <h3 id="checkoutModalTitle" class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug">轉帳取貨結帳確認</h3>
-            <p id="checkoutModalSubtitle" class="text-xs sm:text-sm text-slate-500 leading-snug">請確認取貨地點與時段，送出訂單通知官方以取得轉帳資訊</p>
+            <h3 id="checkoutModalTitle" class="text-lg sm:text-xl font-extrabold text-slate-800 leading-snug">轉帳面交取貨結帳確認</h3>
+            <p id="checkoutModalSubtitle" class="text-xs sm:text-sm text-slate-500 leading-snug">請確認面交取貨地點與時段，送出訂單通知官方以取得轉帳資訊</p>
           </div>
         </div>
         <button onclick="closeCheckoutModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 shrink-0">
@@ -713,11 +713,11 @@
         <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-xl text-sm font-extrabold">
           <button id="switchCodBtn" onclick="switchCheckoutMode('cod')"
             class="py-2.5 rounded-lg transition text-slate-600 hover:text-slate-900">
-            🤝 取貨付款
+            🤝 面交取貨付款
           </button>
           <button id="switchTransferBtn" onclick="switchCheckoutMode('transfer')"
             class="py-2.5 rounded-lg transition bg-white text-orange-600 shadow-2xs">
-            🏦 轉帳取貨
+            🏦 轉帳面交取貨
           </button>
         </div>
 
@@ -749,7 +749,7 @@
               </div>
               <p id="giftPromoStatusText" class="text-xs sm:text-sm text-rose-700 font-bold leading-relaxed">滿 100 元即可免費挑選小禮物喔！</p>
               <div class="bg-white/85 border border-rose-200/80 rounded-lg px-3 py-1.5 text-xs font-bold text-rose-800">
-                📢 活動備註：小禮物數量有限，送完為止
+                📢 活動備註：小禮物數量有限(不挑款)，送完為止
               </div>
             </div>
           </div>
@@ -757,7 +757,7 @@
           <div class="grid grid-cols-2 gap-2 sm:gap-2.5 pt-0.5">
             <button id="claimGiftBtn" type="button" onclick="handleGiftPromoBtnClick()"
               class="w-full py-3 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition flex items-center justify-center gap-1 text-center">
-              🎁 滿100元會有小禮物喔
+              🎁 滿100元會有小禮物喔(不挑款)
             </button>
             <button type="button" onclick="continueShoppingFromCheckout()"
               class="w-full py-3 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-white hover:bg-orange-50 text-orange-600 border border-orange-300 transition flex items-center justify-center gap-1 shadow-2xs text-center">
@@ -766,16 +766,16 @@
           </div>
         </div>
 
-        <!-- 轉帳取貨說明（已去除銀行代碼、帳號、戶名等資訊，改為通知官方已下單以取得轉帳資訊） -->
+        <!-- 轉帳面交取貨說明（已去除銀行代碼、帳號、戶名等資訊，改為通知官方已下單以取得轉帳資訊） -->
         <div id="transferBankSection" class="bg-sky-50/80 border border-sky-200 rounded-2xl p-4 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="text-base font-extrabold text-sky-950 flex items-center gap-1.5">
-              <span>🏦</span> 轉帳取貨流程說明
+              <span>🏦</span> 轉帳面交取貨流程說明
             </h4>
             <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200 shrink-0">官方 LINE 提供帳號</span>
           </div>
           <p class="text-sm text-sky-900 leading-relaxed">
-            為確保商品庫存保留與核對金額，請先點擊下方按鈕：<br>
+            為確保商品保留與核對金額，請先點擊頁面最下方按鈕：<br>
             <span class="inline-block mt-1.5 font-extrabold text-sky-950 bg-white/95 px-3 py-1.5 rounded-xl border border-sky-200/80 leading-snug">
               通知官方已下單<br>取得轉帳資訊
             </span><br>
@@ -783,20 +783,20 @@
           </p>
         </div>
 
-        <!-- 取貨付款說明（僅「取貨付款」顯示） -->
+        <!-- 面交取貨付款說明（僅「面交取貨付款」顯示） -->
         <div id="codInfoSection" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
           <h4 class="text-base font-extrabold text-emerald-900 flex items-center gap-1.5">
-            <span>🤝</span> 取貨付款說明
+            <span>🤝</span> 面交取貨付款說明
           </h4>
           <p class="text-sm text-emerald-800 leading-relaxed">
-            您選擇的是「<strong>取貨付款</strong>」，無需事先匯款。請選擇下方取貨地點與時段，並傳送訂單至官方 LINE 為您保留商品！
+            您選擇的是「<strong>面交取貨付款</strong>」，無需事先匯款。請選擇下方面交取貨地點與時段，並傳送訂單至官方 LINE 為您保留商品！
           </p>
         </div>
 
-        <!-- 取貨地點選擇 -->
+        <!-- 面交取貨地點選擇 -->
         <div class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4 space-y-3">
           <p class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
-            <span>📍</span> 請選擇取貨地點
+            <span>📍</span> 請選擇面交取貨地點
           </p>
           <div class="space-y-2.5 text-sm">
             <label class="flex items-start gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
@@ -816,10 +816,10 @@
           </div>
         </div>
 
-        <!-- 取貨時間選擇 -->
+        <!-- 面交取貨時間選擇 -->
         <div class="bg-orange-50/60 border border-orange-200/80 rounded-2xl p-4 space-y-3">
           <p class="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
-            <span>🕒</span> 請選擇取貨時間
+            <span>🕒</span> 請選擇面交取貨時間
           </p>
           <div class="space-y-2.5 text-sm">
             <label class="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200 cursor-pointer hover:border-orange-400 transition">
@@ -860,7 +860,7 @@
         <div class="space-y-3 pt-1">
           <div class="bg-amber-50 border border-amber-200/90 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 font-bold leading-relaxed shadow-2xs">
             <span class="shrink-0 mt-0.5">💡</span>
-            <span>手機/平板會自動跳轉至官line，電腦版會跳轉至官line的條碼，記得要先按複製訂單資訊喔～</span>
+            <span>手機/平板/電腦會自動複製訂單明細跳轉至官line，電腦版跳轉會稍微慢一點喔～(跳轉後直接按ctrl+v)</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
@@ -919,7 +919,7 @@
         <div class="space-y-3 pt-1">
           <div class="bg-amber-50 border border-amber-200/90 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 font-bold leading-relaxed shadow-2xs">
             <span class="shrink-0 mt-0.5">💡</span>
-            <span>手機/平板會自動跳轉至官line，電腦版會跳轉至官line的條碼，記得要先按複製訂單資訊喔～</span>
+            <span>手機/平板/電腦會自動複製訂單明細跳轉至官line，電腦版跳轉會稍微慢一點喔～(跳轉後直接按ctrl+v)</span>
           </div>
 
           <button type="button" onclick="copyCheckoutOrder()"
@@ -950,7 +950,7 @@
           <div class="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center text-3xl mx-auto shadow-xs">
             ✓
           </div>
-          <h4 id="desktopSuccessTitleText" class="text-xl sm:text-2xl font-extrabold text-emerald-950 leading-snug">✅ 已通知官方！訂單已成功送出</h4>
+          <h4 id="desktopSuccessTitleText" class="text-xl sm:text-2xl font-extrabold text-emerald-950 leading-snug">✅ 已通知官方！訂單明細已自動複製</h4>
           <p class="text-sm font-mono font-extrabold text-emerald-800 bg-white/90 inline-block px-3.5 py-1.5 rounded-full border border-emerald-200">
             訂單編號：<span id="desktopSuccessOrderId"></span>
           </p>
@@ -958,7 +958,7 @@
             已通知官方並為您自動開啟官方 LINE 視窗！您的購物車與訂購人資料已自動清空（方便下一筆重新填寫），同時已為您<strong>複製好完整訂單明細</strong>。
           </p>
           <p id="desktopSuccessTransferHint" class="hidden text-sm font-bold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 text-left leading-relaxed mt-2">
-            🏦 您選擇「轉帳取貨」，請直接於剛開啟的官方 LINE 視窗貼上訂單明細，官方人員將回覆您轉帳資訊！
+            🏦 您選擇「轉帳面交取貨」，請直接於剛開啟的官方 LINE 視窗貼上訂單明細，官方人員將回覆您轉帳資訊！
           </p>
         </div>
 
@@ -1290,7 +1290,7 @@
 
       document.getElementById("buyerValidationMsg")?.classList.add("hidden");
 
-      // 重設取貨地點與取貨時間為第一個預設選項
+      // 重設取貨面交地點與取貨面交時間為第一個預設選項
       const firstLocationRadio = document.querySelector('input[name="pickupLocation"]');
       if (firstLocationRadio) firstLocationRadio.checked = true;
       const firstTimeRadio = document.querySelector('input[name="pickupTime"]');
@@ -3102,13 +3102,13 @@
       if (headerIconEl) headerIconEl.textContent = isTransfer ? "🏦" : "🤝";
 
       const modalTitleEl = document.getElementById("checkoutModalTitle");
-      if (modalTitleEl) modalTitleEl.textContent = isTransfer ? "轉帳取貨結帳確認" : "取貨付款結帳資訊";
+      if (modalTitleEl) modalTitleEl.textContent = isTransfer ? "轉帳面交取貨結帳確認" : "取貨面交付款結帳資訊";
 
       const modalSubEl = document.getElementById("checkoutModalSubtitle");
       if (modalSubEl) {
         modalSubEl.textContent = isTransfer
-          ? "請確認取貨地點與時段，通知官方已下單以取得轉帳資訊"
-          : "取貨時再付款即可，請確認取貨地點與時段並傳送訂單";
+          ? "請確認取貨面交地點與時段，通知官方已下單以取得轉帳資訊"
+          : "取貨時再付款即可，請確認取貨面交地點與時段並傳送訂單";
       }
 
       const bankSec = document.getElementById("transferBankSection");
@@ -3124,7 +3124,7 @@
 
       const copyBtn = document.getElementById("copyOrderActionBtn");
       if (copyBtn) {
-        copyBtn.textContent = isTransfer ? "複製轉帳取貨訂單明細" : "複製取貨付款訂單";
+        copyBtn.textContent = isTransfer ? "複製轉帳面交取貨訂單明細" : "複製取貨面交付款訂單";
       }
 
       const lineBtnText = document.getElementById("lineOrderActionText");
@@ -3589,7 +3589,7 @@
         buyerName: name,
         buyerPhone: phone,
         lineName: customerLineName || "",
-        paymentMode: mode === "transfer" ? "轉帳取貨（待取得轉帳資訊）" : "取貨付款",
+        paymentMode: mode === "transfer" ? "轉帳面交取貨（待取得轉帳資訊）" : "取貨面交付款",
         last5: "",
         pickupLocation: pickupLocation,
         pickupTime: pickupTime,
@@ -3666,9 +3666,9 @@
       text += `■ 訂購資訊\n`;
       text += `訂購人：${name}\n`;
       text += `聯絡電話：${phone}\n`;
-      text += `結帳方式：${mode === "transfer" ? "轉帳取貨" : "取貨付款"}\n`;
-      text += `取貨地點：${pickupLocation}\n`;
-      text += `取貨時間：${pickupTime}\n`;
+      text += `結帳方式：${mode === "transfer" ? "轉帳面交取貨" : "取貨面交付款"}\n`;
+      text += `取貨面交地點：${pickupLocation}\n`;
+      text += `取貨面交時間：${pickupTime}\n`;
       if (note) text += `整筆備註：${note}\n`;
 
       text += `\n■ 訂購明細（共 ${cart.length} 項 / ${totalQty} 件）\n`;
@@ -3805,8 +3805,8 @@
       const text = buildOrderText(currentCheckoutMode);
       if (!text) return;
       const msg = currentCheckoutMode === "transfer"
-        ? "已複製完整轉帳取貨訂單明細！"
-        : "已複製完整取貨付款訂單明細！";
+        ? "已複製完整轉帳面交取貨訂單明細！"
+        : "已複製完整取貨面交付款訂單明細！";
       copyTextToClipboard(text, msg);
     }
 
@@ -3904,7 +3904,7 @@
             window.location.href = targetUrl;
           }, 400);
         } else {
-          // 情況 3：電腦版（轉帳取貨 & 取貨付款兩種下單方式皆適用）
+          // 情況 3：電腦版（轉帳面交取貨 & 取貨面交付款兩種下單方式皆適用）
           // 不先寫入後台試算表（等官方帳號收到客人送出的 LINE 訊息後才寫入後台並扣庫存，避免庫存對不上）
           // 直接複製完整訂單明細，並嘗試喚醒電腦版官方 LINE 視窗（未安裝則自動彈出 QR Code 與複製視窗）
           resetOrderAndCartState();
