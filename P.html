@@ -2555,6 +2555,9 @@
     window.PARENT_ONLY_MODE = true;
     const URL_PARAMS = new URLSearchParams(window.location.search || '');
     const IS_PARENT_ONLY_MODE = !!(window.PARENT_ONLY_MODE || URL_PARAMS.get('mode') === 'parent' || URL_PARAMS.get('role') === 'parent');
+    // 取得網址上的 ?id= 或 ?student= 參數
+    const URL_STUDENT_ID = URL_PARAMS.get('id');
+    const URL_STUDENT_NAME = URL_PARAMS.get('student');
     const STORAGE_KEY = 'cram_school_econtact_v8';
     const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
     const HW_CHECK_OPTIONS = [
@@ -5724,9 +5727,35 @@
 
     function renderParentView() {
       const sel = document.getElementById('parentStudentSelect');
+      const phoneCard = document.querySelector('#parentView .parent-phone-card');
       const wrappedStudents = state.students.map((item, idx) => ({ item, idx }));
       buildGradeGroupedSelectOptions(sel, wrappedStudents, item => item.id, false);
-      sel.value = state.selectedStudentId;
+
+      // 檢查網址是否有指定學生
+      let lockedStudent = null;
+      if (URL_STUDENT_ID) {
+        lockedStudent = state.students.find(s => s.id === URL_STUDENT_ID);
+      } else if (URL_STUDENT_NAME) {
+        lockedStudent = state.students.find(s => s.name === URL_STUDENT_NAME);
+      }
+
+      if (lockedStudent) {
+        // 鎖定該名學生並隱藏下拉選單
+        state.selectedStudentId = lockedStudent.id;
+        sel.value = lockedStudent.id;
+        sel.classList.add('hidden');
+        if (phoneCard) phoneCard.classList.remove('hidden');
+      } else if (IS_PARENT_ONLY_MODE) {
+        // 家長端若無帶入有效參數，隱藏選單與內容，避免家長自行刪掉網址參數看到其他人
+        sel.classList.add('hidden');
+        if (phoneCard) phoneCard.classList.add('hidden');
+        showToast('請使用老師提供的專屬網址開啟聯絡簿');
+        return;
+      } else {
+        sel.classList.remove('hidden');
+        if (phoneCard) phoneCard.classList.remove('hidden');
+        sel.value = state.selectedStudentId;
+      }
       document.getElementById('parentDateInput').value = state.currentDate;
 
       const weekday = getWeekdayLabel(state.currentDate);
