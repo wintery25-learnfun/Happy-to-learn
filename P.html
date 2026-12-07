@@ -3693,7 +3693,7 @@
     function toggleMobileFloats() {
       const open = document.body.classList.toggle('mobile-floats-open');
       const btn = document.getElementById('mobileFloatToggleBtn');
-      if (btn) btn.textContent = open ? '✕ 收合' : '🧰 快捷';
+      if (btn) btn.textContent = open ? '✕ 收合' : '🧰 快捷鍵';
     }
 
     function toggleBandCollapse(band) {
@@ -5730,7 +5730,7 @@
       document.getElementById('parentDateInput').value = state.currentDate;
 
       const weekday = getWeekdayLabel(state.currentDate);
-      document.getElementById('pSchoolName').textContent = '課業指導班';
+      document.getElementById('pSchoolName').textContent = '課指班';
       document.getElementById('pDateLabel').textContent = `${state.currentDate} (${weekday})`;
       const pWd = document.getElementById('parentWeekdayPill');
       if (pWd) pWd.textContent = weekday;
