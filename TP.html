@@ -1826,6 +1826,7 @@
                 <button type="button" class="btn btn-sm" onclick="editCurrentStudent()">✏️ 編輯資料</button>
                 <button type="button" class="btn btn-soft btn-sm" onclick="downloadCardPng()">🖼️ 下載圖卡</button>
                 <button type="button" class="btn btn-line btn-sm" onclick="copyLineMessage()">💬 複製 LINE 聯絡簿</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="copyParentUrl()">🔗 複製家長專屬網址</button>
               </div>
             </div>
 
@@ -4217,6 +4218,20 @@
     }
 
     // Copy LINE Official Account friendly message
+
+    function copyParentUrl() {
+      const stu = state.students.find(s => s.id === state.selectedStudentId);
+      if (!stu) return;
+      const parentUrl = `https://wintery25-learnfun.github.io/Happy-to-learn/P.html?id=${encodeURIComponent(stu.id)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(parentUrl).then(() => {
+          showToast(`已複製 ${stu.name} 的家長專屬網址！`);
+        }).catch(() => fallbackCopy(parentUrl));
+      } else {
+        fallbackCopy(parentUrl);
+      }
+    }
+    
     function copyLineMessage() {
       const stu = state.students.find(s => s.id === state.selectedStudentId);
       if (!stu) return;
