@@ -5032,51 +5032,71 @@
     }
 
     function submitParentForm() {
-      if (!state.selectedStudentId) {
-        showToast('請先選擇學生');
-        return;
-      }
-      const readChecked = document.getElementById('pReadConfirmCheck').checked;
-      const signerChecked = document.getElementById('pSignerCheck').checked;
-      const signer = document.getElementById('pSignerSelect').value;
-      if (!readChecked && !signerChecked) {
-        showToast('請至少勾選「已看過今日聯絡簿」或「簽名人身分」');
-        return;
-      }
-
-      const rec = getRecord(state.currentDate, state.selectedStudentId);
-      rec.parentReply = document.getElementById('parentReplyInput').value.trim();
-      rec.parentOther = {
-        leaveChecked: document.getElementById('pLeaveCheck').checked,
-        leaveType: document.getElementById('pLeaveType').value,
-        leaveDateMode: document.getElementById('pLeaveModeRange').checked ? 'range' : 'single',
-        leaveDate: document.getElementById('pLeaveDate').value,
-        leaveDateStart: document.getElementById('pLeaveDateStart').value,
-        leaveDateEnd: document.getElementById('pLeaveDateEnd').value,
-        earlyChecked: document.getElementById('pEarlyCheck').checked,
-        earlyTime: document.getElementById('pEarlyTime').value.trim(),
-        assistChecked: document.getElementById('pAssistCheck').checked,
-        assistType: document.getElementById('pAssistSelect').value,
-        assistOtherText: document.getElementById('pAssistOtherText').value.trim()
-      };
-      rec.parentReadChecked = readChecked;
-      rec.parentSignerChecked = signerChecked;
-      rec.parentSigner = signerChecked ? signer : '';
-      rec.parentSigned = true;
-      const now = new Date();
-      rec.parentSignedAt = `${state.currentDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
-      // Remember last parent signature choice automatically
-      state.lastParentSignOption = {
-        readChecked,
-        signerChecked,
-        signer
-      };
-
-      saveState();
-      renderAll();
-      showToast('已送出並同步至老師端！');
+    if (!state.selectedStudentId) {
+      showToast('請先選擇學生');
+      return;
     }
+    const readChecked = document.getElementById('pReadConfirmCheck').checked;
+    const signerChecked = document.getElementById('pSignerCheck').checked;
+    const signer = document.getElementById('pSignerSelect').value;
+    if (!readChecked && !signerChecked) {
+      showToast('請至少勾選「已看過今日聯絡簿」或「簽名人身分」');
+      return;
+    }
+
+    const stu = state.students.find(s => s.id === state.selectedStudentId);
+    const rec = getRecord(state.currentDate, state.selectedStudentId);
+    rec.parentReply = document.getElementById('parentReplyInput').value.trim();
+    rec.parentOther = {
+      leaveChecked: document.getElementById('pLeaveCheck').checked,
+      leaveType: document.getElementById('pLeaveType').value,
+      leaveDateMode: document.getElementById('pLeaveModeRange').checked ? 'range' : 'single',
+      leaveDate: document.getElementById('pLeaveDate').value,
+      leaveDateStart: document.getElementById('pLeaveDateStart').value,
+      leaveDateEnd: document.getElementById('pLeaveDateEnd').value,
+      earlyChecked: document.getElementById('pEarlyCheck').checked,
+      earlyTime: document.getElementById('pEarlyTime').value.trim(),
+      assistChecked: document.getElementById('pAssistCheck').checked,
+      assistType: document.getElementById('pAssistSelect').value,
+      assistOtherText: document.getElementById('pAssistOtherText').value.trim()
+    };
+    rec.parentReadChecked = readChecked;
+    rec.parentSignerChecked = signerChecked;
+    rec.parentSigner = signerChecked ? signer : '';
+    rec.parentSigned = true;
+    const now = new Date();
+    rec.parentSignedAt = `${state.currentDate} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    state.lastParentSignOption = { readChecked, signerChecked, signer };
+    saveState();
+    renderAll();
+    showToast('已送出並儲存簽名紀錄！');
+
+    if (getGasUrl()) {
+      const recKey = `${state.currentDate}_${state.selectedStudentId}`;
+      const tokenToSend = (stu && stu.parentToken) ? stu.parentToken : URL_TOKEN;
+      gasPost({
+        action: 'saveParentReply',
+        token: tokenToSend,
+        key: recKey,
+        parentData: {
+          parentReply: rec.parentReply,
+          parentAttachments: rec.parentAttachments || [],
+          parentOther: rec.parentOther,
+          parentReadChecked: rec.parentReadChecked,
+          parentSignerChecked: rec.parentSignerChecked,
+          parentSigner: rec.parentSigner,
+          parentSigned: true,
+          parentSignedAt: rec.parentSignedAt
+        }
+      })
+        .then(res => {
+          if (res && res.ok) showToast('☁️ 家長簽名與留言已同步至雲端！');
+          else if (res && res.error) showToast('⚠️ ' + res.error);
+        })
+        .catch(() => showToast('⚠️ 雲端連線失敗，已暫存於本機'));
+    }
+  }
 
     // Rendering
     function getAllActiveSubjects(rec) {
@@ -5781,37 +5801,35 @@
       }
     }
 
- function renderParentView() {
-      const sel = document.getElementById('parentStudentSelect');
-      const phoneCard = document.querySelector('#parentView .parent-phone-card');
-      const wrappedStudents = state.students.map((item, idx) => ({ item, idx }));
-      buildGradeGroupedSelectOptions(sel, wrappedStudents, item => item.id, false);
+function renderParentView() {
+    const sel = document.getElementById('parentStudentSelect');
+    const phoneCard = document.querySelector('#parentView .parent-phone-card');
+    const wrappedStudents = state.students.map((item, idx) => ({ item, idx }));
+    buildGradeGroupedSelectOptions(sel, wrappedStudents, item => item.id, false);
 
-      // 檢查網址是否有指定學生
-      let lockedStudent = null;
-      if (URL_STUDENT_ID) {
-        lockedStudent = state.students.find(s => s.id === URL_STUDENT_ID);
-      } else if (URL_STUDENT_NAME) {
-        lockedStudent = state.students.find(s => s.name === URL_STUDENT_NAME);
-      }
+    let lockedStudent = null;
+    if (URL_TOKEN) {
+      lockedStudent = state.students.find(s => s.parentToken === URL_TOKEN);
+    } else if (URL_STUDENT_ID) {
+      lockedStudent = state.students.find(s => s.id === URL_STUDENT_ID);
+    } else if (URL_STUDENT_NAME) {
+      lockedStudent = state.students.find(s => s.name === URL_STUDENT_NAME);
+    }
 
-      if (lockedStudent) {
-        // 鎖定該名學生並隱藏下拉選單
-        state.selectedStudentId = lockedStudent.id;
-        sel.value = lockedStudent.id;
-        sel.classList.add('hidden');
-        if (phoneCard) phoneCard.classList.remove('hidden');
-      } else if (IS_PARENT_ONLY_MODE) {
-        // 家長端若無帶入有效參數，隱藏選單與內容，避免家長自行刪掉網址參數看到其他人
-        sel.classList.add('hidden');
-        if (phoneCard) phoneCard.classList.add('hidden');
-        showToast('請使用老師提供的專屬網址開啟聯絡簿');
-        return;
-      } else {
-        sel.classList.remove('hidden');
-        if (phoneCard) phoneCard.classList.remove('hidden');
-        sel.value = state.selectedStudentId;
-      }
+    if (lockedStudent) {
+      state.selectedStudentId = lockedStudent.id;
+      sel.value = lockedStudent.id;
+      sel.classList.add('hidden');
+      if (phoneCard) phoneCard.classList.remove('hidden');
+    } else if (IS_PARENT_ONLY_MODE) {
+      sel.classList.add('hidden');
+      if (phoneCard) phoneCard.classList.add('hidden');
+      return;
+    } else {
+      sel.classList.remove('hidden');
+      if (phoneCard) phoneCard.classList.remove('hidden');
+      sel.value = state.selectedStudentId;
+    }
       document.getElementById('parentDateInput').value = state.currentDate;
 
       const weekday = getWeekdayLabel(state.currentDate);
@@ -6237,31 +6255,28 @@
       }
     }
   renderAll();
-  </script>
+</script>
 
-  <script>
-    (async function initParentGasSync() {
-      if (!getGasUrl() || !URL_TOKEN) return;
-      const localStu = state.students.find(s => s.parentToken === URL_TOKEN);
-      try {
-        const res = await gasGet({
-          action: 'getByToken',
-          token: URL_TOKEN,
-          studentName: localStu ? localStu.name : ''
-        });
-        if (res && res.ok && res.student) {
-          state.students = [res.student];
-          state.selectedStudentId = res.student.id;
-          if (res.records && typeof res.records === 'object') {
-            state.records = Object.assign({}, state.records, res.records);
-          }
-          saveState();
-          renderAll();
+<script>
+  (async function initParentGasSync() {
+    if (!getGasUrl() || !URL_TOKEN) return;
+    try {
+      const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+      if (res && res.ok && res.student) {
+        state.students = [res.student];
+        state.selectedStudentId = res.student.id;
+        if (res.records && typeof res.records === 'object') {
+          state.records = Object.assign({}, state.records, res.records);
         }
-      } catch (e) {
-        console.warn('Parent GAS sync failed:', e);
+        saveState();
+        renderAll();
+      } else if (res && res.error) {
+        showToast(res.error);
       }
-    })();
-  </script>
+    } catch (e) {
+      console.warn('Parent GAS sync failed:', e);
+    }
+  })();
+</script>
 </body>
 </html>
