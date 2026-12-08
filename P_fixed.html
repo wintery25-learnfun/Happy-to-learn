@@ -2551,15 +2551,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script>
+ <script>
     window.PARENT_ONLY_MODE = true;
 
     // === Google Apps Script 雲端同步設定 ===
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf00gkgU3TwmYN6/exec';
 
-if (typeof STORAGE_KEY === 'undefined') {
-  var STORAGE_KEY = 'cram_school_econtact_v8';
-}
+    if (typeof STORAGE_KEY === 'undefined') {
+      var STORAGE_KEY = 'cram_school_econtact_v8';
+    }
     if (typeof HW_CHECK_OPTIONS === 'undefined') {
       var HW_CHECK_OPTIONS = [
         { key: 'done_corrected', label: '已完成並訂正完畢', style: 'checked-done', icon: '✅' },
