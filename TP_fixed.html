@@ -2709,7 +2709,7 @@
     function buildDefaultStudentsFromRoster() {
       return DEFAULT_SHEET_ROSTER.map((r, i) => ({
         id: 'stu_sheet_' + String(i + 1).padStart(2, '0'),
-        parentToken: generateParentToken(16),
+        parentToken: generateParentToken(`${r.name || ''}_${r.birthday || ''}_${i}`, 16),
         name: r.name,
         birthday: r.birthday,
         school: r.school,
