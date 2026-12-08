@@ -6258,25 +6258,28 @@ function renderParentView() {
 </script>
 
 <script>
-  (async function initParentGasSync() {
-    if (!getGasUrl() || !URL_TOKEN) return;
-    try {
-      const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
-      if (res && res.ok && res.student) {
-        state.students = [res.student];
-        state.selectedStudentId = res.student.id;
-        if (res.records && typeof res.records === 'object') {
-          state.records = Object.assign({}, state.records, res.records);
+    (async function initParentGasSync() {
+      if (!getGasUrl() || !URL_TOKEN) return;
+      try {
+        const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+        if (res && res.ok && res.student) {
+          state.students = [res.student];
+          state.selectedStudentId = res.student.id;
+          state.viewMode = 'parent';
+          document.body.classList.add('parent-only-mode');
+          if (res.records && typeof res.records === 'object') {
+            state.records = Object.assign({}, state.records, res.records);
+          }
+          saveState();
+          renderAll();
+        } else {
+          const titleEl = document.getElementById('pStudentTitle');
+          if (titleEl) titleEl.textContent = (res && res.error) ? res.error : '無效的專屬連結，請向老師確認最新專屬網址';
         }
-        saveState();
-        renderAll();
-      } else if (res && res.error) {
-        showToast(res.error);
+      } catch (e) {
+        console.warn('Parent GAS sync failed:', e);
       }
-    } catch (e) {
-      console.warn('Parent GAS sync failed:', e);
-    }
-  })();
-</script>
+    })();
+  </script>
 </body>
 </html>
