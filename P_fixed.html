@@ -2556,7 +2556,14 @@
 
     // === Google Apps Script 雲端同步設定 ===
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf0OgkgU3TwmYN6/exec';
-    
+    if (typeof HW_CHECK_OPTIONS === 'undefined') {
+      var HW_CHECK_OPTIONS = [
+        { key: 'done_corrected', label: '已完成並訂正完畢', style: 'checked-done', icon: '✅' },
+        { key: 'done_uncorrected', label: '已完成，尚未訂正（回家請訂正）', style: 'checked-warn', icon: '📝' },
+        { key: 'incomplete', label: '未完成，回家請記得完成', style: 'checked-danger', icon: '⚠️' }
+      ];
+    }
+  
     function getGasUrl() {
       const custom = (state && state.gasWebappUrl) ? state.gasWebappUrl.trim() : '';
       const url = custom || GAS_WEBAPP_URL;
