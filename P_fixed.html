@@ -6255,10 +6255,16 @@
   </script>
 
   <script>
+    <script>
     (async function initParentGasSync() {
       if (!getGasUrl() || !URL_TOKEN) return;
+      const localStu = state.students.find(s => s.parentToken === URL_TOKEN);
       try {
-        const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+        const res = await gasGet({
+          action: 'getByToken',
+          token: URL_TOKEN,
+          studentName: localStu ? localStu.name : ''
+        });
         if (res && res.ok && res.student) {
           state.students = [res.student];
           state.selectedStudentId = res.student.id;
@@ -6267,8 +6273,6 @@
           }
           saveState();
           renderAll();
-        } else if (res && res.error) {
-          showToast(res.error);
         }
       } catch (e) {
         console.warn('Parent GAS sync failed:', e);
