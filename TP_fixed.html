@@ -2617,15 +2617,15 @@ function generateParentToken(seedStr = '', len = 16) {
     }
 
     function ensureStudentTokens(students) {
-      let changed = false;
-      (students || []).forEach((s) => {
-        if (!s.parentToken) {
-          s.parentToken = generateParentToken(String(s.name || '').trim(), 16);
-          changed = true;
-        }
-      });
-      return changed;
-    }
+    let changed = false;
+    (students || []).forEach(s => {
+      if (!s.parentToken) {
+        s.parentToken = generateParentToken(16);
+        changed = true;
+      }
+    });
+    return changed;
+  }
 
     function getParentBaseUrl() {
       if (location.protocol === 'file:') {
@@ -6403,6 +6403,36 @@ function generateParentToken(seedStr = '', len = 16) {
       }
     })();
     renderAll();
+  </script>
+  renderAll();
+  </script>  <!-- ← 原本程式碼的結尾，保留不要刪 -->
+
+  <!-- ↓ 直接貼在這個位置 ↓ -->
+  <script>
+    (async function initTeacherGasSync() {
+      if (!getGasUrl()) return;
+      try {
+        const res = await gasGet({ action: 'getAll' });
+        if (res && res.ok && Array.isArray(res.students) && res.students.length) {
+          res.students.forEach(cloudStu => {
+            const local = state.students.find(s => s.id === cloudStu.id || s.name === cloudStu.name);
+            if (local) {
+              if (cloudStu.parentToken) local.parentToken = cloudStu.parentToken;
+              if (cloudStu.id) local.id = cloudStu.id;
+            } else {
+              state.students.push(cloudStu);
+            }
+          });
+          if (res.records && typeof res.records === 'object') {
+            state.records = Object.assign({}, state.records, res.records);
+          }
+          saveState();
+          renderAll();
+        }
+      } catch (e) {
+        console.warn('Teacher GAS sync failed:', e);
+      }
+    })();
   </script>
 </body>
 </html>
