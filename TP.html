@@ -4427,34 +4427,6 @@
             })();
           <\/script>
         
-  <script>
-    (async function initTeacherGasSync() {
-      if (!getGasUrl()) return;
-      try {
-        const res = await gasGet({ action: 'getAll' });
-        if (res && res.ok) {
-          if (Array.isArray(res.students) && res.students.length > 0) {
-            state.students = res.students;
-            ensureStudentTokens(state.students);
-            if (!state.students.some(s => s.id === state.selectedStudentId)) {
-              state.selectedStudentId = state.students[0].id;
-            }
-          } else if (state.students && state.students.length > 0) {
-            // 試算表尚無學生名單時，自動將老師端名單同步上去
-            await gasPost({ action: 'syncStudents', students: state.students });
-          }
-          if (res.records && typeof res.records === 'object') {
-            state.records = Object.assign({}, state.records, res.records);
-          }
-          saveState();
-          renderAll();
-          showToast('☁️ 已從 Google 試算表同步最新資料');
-        }
-      } catch (e) {
-        console.warn('GAS sync failed:', e);
-      }
-    })();
-  </script>
 </body>
         </html>
       `);
@@ -6397,6 +6369,31 @@
         }, 50);
       }
     }
+    (async function initTeacherGasSync() {
+      if (!getGasUrl()) return;
+      try {
+        const res = await gasGet({ action: 'getAll' });
+        if (res && res.ok) {
+          if (Array.isArray(res.students) && res.students.length > 0) {
+            state.students = res.students;
+            ensureStudentTokens(state.students);
+            if (!state.students.some(s => s.id === state.selectedStudentId)) {
+              state.selectedStudentId = state.students[0].id;
+            }
+          } else if (state.students && state.students.length > 0) {
+            await gasPost({ action: 'syncStudents', students: state.students });
+          }
+          if (res.records && typeof res.records === 'object') {
+            state.records = Object.assign({}, state.records, res.records);
+          }
+          saveState();
+          renderAll();
+          showToast('☁️ 已從 Google 試算表同步最新資料');
+        }
+      } catch (e) {
+        console.warn('GAS sync failed:', e);
+      }
+    })();
     renderAll();
   </script>
 </body>
