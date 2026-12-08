@@ -2636,12 +2636,14 @@
       return `${y}-${m}-${day}`;
     }
 
+    const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+    
     function getWeekdayLabel(dateStr) {
-      if (!dateStr) return '';
-      const d = new Date(dateStr + 'T00:00:00');
-      if (isNaN(d.getTime())) return '';
-      return WEEKDAYS[d.getDay()];
-    }
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d.getTime())) return '';
+  return WEEKDAYS[d.getDay()];
+}
 
     const DEFAULT_GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1_bIw1LnzRoNxRxzG3BMf96ONED7up8sgfr31yBK5f44/edit';
     const DEFAULT_SHEET_ROSTER = [
