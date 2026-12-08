@@ -2555,7 +2555,7 @@
     window.PARENT_ONLY_MODE = true;
 
     // === Google Apps Script 雲端同步設定 ===
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf00gkgU3TwmYN6/exec';
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf0OgkgU3TwmYN6/exec';
     
     function getGasUrl() {
       const custom = (state && state.gasWebappUrl) ? state.gasWebappUrl.trim() : '';
@@ -6267,146 +6267,61 @@ function renderParentView() {
 </script>
 
 <script>
-    (function initParentAttachmentFallback() {
-      function getActiveParentRecord() {
-        if (typeof state === 'undefined' || !state.selectedStudentId) return null;
-        const dateStr = state.currentDate || (typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : '2026-12-08');
-        if (typeof getRecord === 'function') {
-          return getRecord(dateStr, state.selectedStudentId);
-        }
-        const key = `${dateStr}_${state.selectedStudentId}`;
-        state.records = state.records || {};
-        if (!state.records[key]) {
-          state.records[key] = { parentAttachments: [] };
-        }
-        state.records[key].parentAttachments = state.records[key].parentAttachments || [];
-        return state.records[key];
+  window.gasGetJsonp = function(params = {}) {
+    return new Promise((resolve, reject) => {
+      const baseUrl = (typeof getGasUrl === 'function' ? getGasUrl() : '') ||
+        (typeof GAS_WEBAPP_URL === 'string' ? GAS_WEBAPP_URL : '');
+      if (!baseUrl) {
+        reject(new Error('尚未設定 GAS Web App 網址'));
+        return;
       }
+      const cbName = 'gasCb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const query = new URLSearchParams(Object.assign({}, params, { callback: cbName })).toString();
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      const script = document.createElement('script');
 
-      function refreshParentAfterAttachmentChange(toastMsg) {
-        if (typeof saveState === 'function') saveState();
-        if (typeof renderAll === 'function') renderAll();
-        if (toastMsg && typeof showToast === 'function') showToast(toastMsg);
-      }
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script && script.parentNode) script.parentNode.removeChild(script);
+      };
 
-      function pickLocalFiles(options = {}) {
-        return new Promise((resolve) => {
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = options.accept || 'image/*,application/pdf,audio/*,video/*';
-          if (options.capture) {
-            input.setAttribute('capture', options.capture);
-          }
-          input.multiple = !!options.multiple;
-          input.onchange = () => {
-            const files = Array.from(input.files || []);
-            resolve(files);
-          };
-          input.click();
-        });
-      }
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('GAS JSONP 逾時'));
+      }, 12000);
 
-      function readFileAsDataUrl(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(file);
-        });
-      }
+      window[cbName] = function(data) {
+        clearTimeout(timer);
+        cleanup();
+        resolve(data);
+      };
 
-      async function appendFilesToParentRecord(files, modeLabel = '檔案') {
-        const rec = getActiveParentRecord();
-        if (!rec || !files.length) return;
-        rec.parentAttachments = rec.parentAttachments || [];
+      script.onerror = function() {
+        clearTimeout(timer);
+        cleanup();
+        reject(new Error('GAS JSONP 載入失敗'));
+      };
 
-        for (const file of files) {
-          // 超過 1.5MB 時轉存中繼資訊或提示，避免 localStorage 爆量
-          if (file.size > 1500000) {
-            rec.parentAttachments.push({
-              id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              type: 'file',
-              name: file.name,
-              mimeType: file.type || 'application/octet-stream',
-              size: file.size,
-              url: '',
-              note: '檔案較大（' + Math.round(file.size / 1024) + ' KB），已記錄檔名'
-            });
-          } else {
-            const dataUrl = await readFileAsDataUrl(file);
-            const isImage = (file.type || '').startsWith('image/');
-            rec.parentAttachments.push({
-              id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-              type: isImage ? 'image' : 'file',
-              name: file.name,
-              mimeType: file.type || 'application/octet-stream',
-              size: file.size,
-              url: dataUrl
-            });
-          }
-        }
-        refreshParentAfterAttachmentChange(`已加入 ${files.length} 個${modeLabel}`);
-      }
-
-      if (typeof window.triggerParentCamera !== 'function') {
-        window.triggerParentCamera = async function() {
-          const files = await pickLocalFiles({ accept: 'image/*', capture: 'environment', multiple: false });
-          await appendFilesToParentRecord(files, '拍照照片');
-        };
-      }
-
-      if (typeof window.triggerParentFileUpload !== 'function') {
-        window.triggerParentFileUpload = async function() {
-          const files = await pickLocalFiles({
-            accept: 'image/*,application/pdf,audio/*,video/*',
-            multiple: true
-          });
-          await appendFilesToParentRecord(files, '附件');
-        };
-      }
-
-      if (typeof window.openParentLinkModal !== 'function') {
-        window.openParentLinkModal = function() {
-          const rec = getActiveParentRecord();
-          if (!rec) {
-            if (typeof showToast === 'function') showToast('請先確認學生聯絡簿已載入');
-            return;
-          }
-          const rawUrl = window.prompt('請輸入超連結網址（例如 https://...）：', 'https://');
-          if (!rawUrl) return;
-          const cleanUrl = rawUrl.trim();
-          if (!/^https?:\/\//i.test(cleanUrl)) {
-            if (typeof showToast === 'function') showToast('請輸入以 http:// 或 https:// 開頭的正確網址');
-            return;
-          }
-          const title = (window.prompt('請輸入連結名稱（可留空）：', '') || '').trim() || cleanUrl;
-          rec.parentAttachments = rec.parentAttachments || [];
-          rec.parentAttachments.push({
-            id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-            type: 'link',
-            name: title,
-            url: cleanUrl
-          });
-          refreshParentAfterAttachmentChange('已插入超連結');
-        };
-      }
-
-      if (typeof window.removeParentAttachment !== 'function') {
-        window.removeParentAttachment = function(attId) {
-          const rec = getActiveParentRecord();
-          if (!rec || !Array.isArray(rec.parentAttachments)) return;
-          rec.parentAttachments = rec.parentAttachments.filter(item => item.id !== attId);
-          refreshParentAfterAttachmentChange('已移除附件');
-        };
-      }
-    })();
-  </script>
+      script.src = baseUrl + sep + query;
+      document.body.appendChild(script);
+    });
+  };
+</script>
   
 <script>
     (async function initParentGasSync() {
       if (!getGasUrl() || !URL_TOKEN) return;
       try {
-        const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+        let res = null;
+try {
+  res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+} catch (fetchErr) {
+  if (typeof window.gasGetJsonp === 'function') {
+    res = await window.gasGetJsonp({ action: 'getByToken', token: URL_TOKEN });
+  } else {
+    throw fetchErr;
+  }
+}
         if (res && res.ok && res.student) {
           state.students = [res.student];
           state.selectedStudentId = res.student.id;
