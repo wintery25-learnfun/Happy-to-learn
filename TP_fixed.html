@@ -2619,10 +2619,8 @@ function generateParentToken(seedStr = '', len = 16) {
     function ensureStudentTokens(students) {
       let changed = false;
       (students || []).forEach((s) => {
-        const seed = String(s.name || '').trim();
-        const expected = generateParentToken(seed, 16);
-        if (s.parentToken !== expected) {
-          s.parentToken = expected;
+        if (!s.parentToken) {
+          s.parentToken = generateParentToken(String(s.name || '').trim(), 16);
           changed = true;
         }
       });
