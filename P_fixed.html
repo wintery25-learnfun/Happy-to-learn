@@ -2592,51 +2592,44 @@
 
     const URL_TOKEN = (URL_PARAMS.get('token') || '').trim();
 
-    function generateParentToken(len = 16) {
+    function generateParentToken(seedStr = '', len = 16) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      // 固定鹽值（可自行修改成任意英數字，但 TP 與 P 兩支檔案必須一模一樣）
+      const salt = 'LeXue_2026_SecretKey_';
+      const str = salt + String(seedStr || '');
+      let h1 = 0x811c9dc5;
+      let h2 = 0x1b873593;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 ^= ch;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (ch + i * 17);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
       let out = '';
-      if (window.crypto && window.crypto.getRandomValues) {
-        const arr = new Uint8Array(len);
-        window.crypto.getRandomValues(arr);
-        for (let i = 0; i < len; i++) {
-          out += chars[arr[i] % chars.length];
-        }
-      } else {
-        for (let i = 0; i < len; i++) {
-          out += chars[Math.floor(Math.random() * chars.length)];
-        }
+      let s1 = h1 >>> 0;
+      let s2 = h2 >>> 0;
+      for (let i = 0; i < len; i++) {
+        s1 = (Math.imul(s1, 1664525) + 1013904223) >>> 0;
+        s2 = (Math.imul(s2, 22695477) + 1) >>> 0;
+        const idx = ((s1 ^ (s2 >>> 8)) + i) % chars.length;
+        out += chars[idx];
       }
       return out;
     }
 
     function ensureStudentTokens(students) {
       let changed = false;
-      (students || []).forEach(s => {
-        if (!s.parentToken || String(s.parentToken).length < 10) {
-          s.parentToken = generateParentToken(16);
+      (students || []).forEach((s, idx) => {
+        const seed = `${s.name || ''}_${s.birthday || ''}_${idx}`;
+        const expected = generateParentToken(seed, 16);
+        if (s.parentToken !== expected) {
+          s.parentToken = expected;
           changed = true;
         }
       });
       return changed;
     }
-
-    const STORAGE_KEY = 'cram_school_econtact_v8';
-    const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-    const HW_CHECK_OPTIONS = [
-      { key: 'done_corrected', label: '已完成並訂正完畢', style: 'checked-done', icon: '✅' },
-      { key: 'done_uncorrected', label: '已完成，尚未訂正（回家請訂正）', style: 'checked-warn', icon: '📝' },
-      { key: 'incomplete', label: '未完成，回家請記得完成', style: 'checked-danger', icon: '⚠️' }
-    ];
-    const HW_CORE_SUBJECTS = [
-      { key: 'chinese', title: '📖 國語作業' },
-      { key: 'math', title: '🔢 數學作業' }
-    ];
-    const EXTRA_TYPES = [
-      { key: 'english', label: '🔤 英文' },
-      { key: 'science', label: '🔬 自然' },
-      { key: 'social', label: '🗺️ 社會' },
-      { key: 'misc', label: '📝 其他' }
-    ];
 
     function getLocalTodayStr() {
       const d = new Date();
