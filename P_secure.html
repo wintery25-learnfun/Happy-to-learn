@@ -2553,6 +2553,37 @@
 
   <script>
     window.PARENT_ONLY_MODE = true;
+
+    // === Google Apps Script 雲端同步設定 ===
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf0OgkgU3TwmYN6/exec';
+
+    function getGasUrl() {
+      const custom = (state && state.gasWebappUrl) ? state.gasWebappUrl.trim() : '';
+      const url = custom || GAS_WEBAPP_URL;
+      if (!url || url.includes('請貼上')) return '';
+      return url;
+    }
+
+    async function gasGet(params) {
+      const base = getGasUrl();
+      if (!base) return null;
+      const qs = new URLSearchParams(params || {}).toString();
+      const url = base + (base.includes('?') ? '&' : '?') + qs;
+      const resp = await fetch(url, { method: 'GET' });
+      return await resp.json();
+    }
+
+    async function gasPost(payload) {
+      const base = getGasUrl();
+      if (!base) return null;
+      const resp = await fetch(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await resp.json();
+    }
+
     const URL_PARAMS = new URLSearchParams(window.location.search || '');
     const IS_PARENT_ONLY_MODE = !!(window.PARENT_ONLY_MODE || URL_PARAMS.get('mode') === 'parent' || URL_PARAMS.get('role') === 'parent');
     // 取得網址上的 ?id= 或 ?student= 參數
@@ -6216,6 +6247,28 @@
       }
     }
     renderAll();
+  </script>
+
+  <script>
+    (async function initParentGasSync() {
+      if (!getGasUrl() || !URL_TOKEN) return;
+      try {
+        const res = await gasGet({ action: 'getByToken', token: URL_TOKEN });
+        if (res && res.ok && res.student) {
+          state.students = [res.student];
+          state.selectedStudentId = res.student.id;
+          if (res.records && typeof res.records === 'object') {
+            state.records = Object.assign({}, state.records, res.records);
+          }
+          saveState();
+          renderAll();
+        } else if (res && res.error) {
+          showToast(res.error);
+        }
+      } catch (e) {
+        console.warn('Parent GAS sync failed:', e);
+      }
+    })();
   </script>
 </body>
 </html>
