@@ -3026,7 +3026,7 @@ function generateParentToken(seedStr = '', len = 16) {
       showToast('已送出並儲存聯絡簿內容！');
       if (getGasUrl()) {
         const recKey = `${state.currentDate}_${state.selectedStudentId}`;
-        gasPost({ action: 'saveRecord', key: recKey, record: state.records[recKey] })
+        gasPost({ action: 'saveRecord', key: recKey, record: state.records[recKey], student: draftStu })
           .then(res => { if (res && res.ok) showToast('☁️ 已同步至 Google 試算表！'); })
           .catch(() => showToast('⚠️ 雲端同步失敗，已暫存於本機'));
       }
