@@ -2556,6 +2556,37 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    
+    // === Google Apps Script 雲端同步設定 ===
+    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf0OgkgU3TwmYN6/exec';
+
+    function getGasUrl() {
+      const custom = (state && state.gasWebappUrl) ? state.gasWebappUrl.trim() : '';
+      const url = custom || GAS_WEBAPP_URL;
+      if (!url || url.includes('請貼上')) return '';
+      return url;
+    }
+
+    async function gasGet(params) {
+      const base = getGasUrl();
+      if (!base) return null;
+      const qs = new URLSearchParams(params || {}).toString();
+      const url = base + (base.includes('?') ? '&' : '?') + qs;
+      const resp = await fetch(url, { method: 'GET' });
+      return await resp.json();
+    }
+
+    async function gasPost(payload) {
+      const base = getGasUrl();
+      if (!base) return null;
+      const resp = await fetch(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await resp.json();
+    }
+
     const URL_PARAMS = new URLSearchParams(window.location.search || '');
     const IS_PARENT_ONLY_MODE = !!(window.PARENT_ONLY_MODE || URL_PARAMS.get('mode') === 'parent' || URL_PARAMS.get('role') === 'parent');
     const URL_TOKEN = (URL_PARAMS.get('token') || '').trim();
@@ -2592,7 +2623,7 @@
       if (location.protocol === 'file:') {
         return location.href.split('?')[0].split('#')[0];
       }
-      return 'https://wintery25-learnfun.github.io/Happy-to-learn/P.html';
+      return location.href.split('?')[0].split('#')[0].replace(/[^/]*$/, 'P_secure_gas.html');
     }
 
     function buildParentUrl(stu) {
@@ -2981,6 +3012,12 @@
       renderQuickChips();
       updateTeacherSaveStatusBadge();
       showToast('已送出並儲存聯絡簿內容！');
+      if (getGasUrl()) {
+        const recKey = `${state.currentDate}_${state.selectedStudentId}`;
+        gasPost({ action: 'saveRecord', key: recKey, record: state.records[recKey] })
+          .then(res => { if (res && res.ok) showToast('☁️ 已同步至 Google 試算表！'); })
+          .catch(() => showToast('⚠️ 雲端同步失敗，已暫存於本機'));
+      }
     }
 
     function showToast(msg) {
@@ -4389,7 +4426,36 @@
               });
             })();
           <\/script>
-        </body>
+        
+  <script>
+    (async function initTeacherGasSync() {
+      if (!getGasUrl()) return;
+      try {
+        const res = await gasGet({ action: 'getAll' });
+        if (res && res.ok) {
+          if (Array.isArray(res.students) && res.students.length > 0) {
+            state.students = res.students;
+            ensureStudentTokens(state.students);
+            if (!state.students.some(s => s.id === state.selectedStudentId)) {
+              state.selectedStudentId = state.students[0].id;
+            }
+          } else if (state.students && state.students.length > 0) {
+            // 試算表尚無學生名單時，自動將老師端名單同步上去
+            await gasPost({ action: 'syncStudents', students: state.students });
+          }
+          if (res.records && typeof res.records === 'object') {
+            state.records = Object.assign({}, state.records, res.records);
+          }
+          saveState();
+          renderAll();
+          showToast('☁️ 已從 Google 試算表同步最新資料');
+        }
+      } catch (e) {
+        console.warn('GAS sync failed:', e);
+      }
+    })();
+  </script>
+</body>
         </html>
       `);
       win.document.close();
@@ -4869,6 +4935,7 @@
         showToast(`已新增學生「${name}」`);
       }
       saveState();
+      if (getGasUrl()) { gasPost({ action: 'syncStudents', students: state.students }).catch(() => {}); }
       closeModal('studentModal');
       renderAll();
     }
@@ -4881,6 +4948,7 @@
         state.selectedStudentId = state.students[0] ? state.students[0].id : '';
       }
       saveState();
+      if (getGasUrl()) { gasPost({ action: 'syncStudents', students: state.students }).catch(() => {}); }
       closeModal('studentModal');
       renderAll();
       showToast('已刪除該學生資料');
