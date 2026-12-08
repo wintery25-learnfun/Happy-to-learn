@@ -2793,6 +2793,13 @@
       };
     }
 
+    const EXTRA_TYPES = [
+  { key: 'english', label: '🔤 英文' },
+  { key: 'science', label: '🔬 自然' },
+  { key: 'social', label: '🗺️ 社會' },
+  { key: 'misc', label: '📝 其他' }
+];
+    
     function normalizeExtraHw(extraVal, legacyOtherVal) {
       const base = emptyExtraHw();
       if (extraVal && typeof extraVal === 'object' && Array.isArray(extraVal.selected)) {
