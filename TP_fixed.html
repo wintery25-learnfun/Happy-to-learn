@@ -6409,28 +6409,87 @@ function generateParentToken(seedStr = '', len = 16) {
 
   <!-- ↓ 直接貼在這個位置 ↓ -->
   <script>
-    (async function initTeacherGasSync() {
-      if (!getGasUrl()) return;
+    let _isSyncingTeacherGas = false;
+
+    async function syncTeacherFromGas(options = {}) {
+      const silent = !!options.silent;
+      if (!getGasUrl() || _isSyncingTeacherGas) return;
+      _isSyncingTeacherGas = true;
       try {
         const res = await gasGet({ action: 'getAll' });
-        if (res && res.ok && Array.isArray(res.students) && res.students.length) {
-          res.students.forEach(cloudStu => {
-            const local = state.students.find(s => s.id === cloudStu.id || s.name === cloudStu.name);
-            if (local) {
-              if (cloudStu.parentToken) local.parentToken = cloudStu.parentToken;
-              if (cloudStu.id) local.id = cloudStu.id;
-            } else {
-              state.students.push(cloudStu);
-            }
-          });
-          if (res.records && typeof res.records === 'object') {
-            state.records = Object.assign({}, state.records, res.records);
+        if (res && res.ok) {
+          if (Array.isArray(res.students) && res.students.length) {
+            res.students.forEach(cloudStu => {
+              const local = state.students.find(s => s.id === cloudStu.id || s.name === cloudStu.name);
+              if (local) {
+                if (cloudStu.parentToken) local.parentToken = cloudStu.parentToken;
+                if (cloudStu.id) local.id = cloudStu.id;
+              } else {
+                state.students.push(cloudStu);
+              }
+            });
           }
+
+          if (res.records && typeof res.records === 'object') {
+            Object.keys(res.records).forEach(k => {
+              const cloudRec = res.records[k];
+              if (!cloudRec) return;
+              const localRec = state.records[k];
+              // 合併雲端紀錄（特別保留家長簽名、留言與附件）
+              if (localRec && localRec.parentSigned && !cloudRec.parentSigned) {
+                state.records[k] = Object.assign({}, cloudRec, {
+                  parentSigned: localRec.parentSigned,
+                  parentSigner: localRec.parentSigner,
+                  parentSignedAt: localRec.parentSignedAt,
+                  parentReply: localRec.parentReply || cloudRec.parentReply || '',
+                  parentOther: localRec.parentOther || cloudRec.parentOther || {},
+                  parentAttachments: (localRec.parentAttachments && localRec.parentAttachments.length)
+                    ? localRec.parentAttachments
+                    : (cloudRec.parentAttachments || [])
+                });
+              } else {
+                state.records[k] = Object.assign({}, localRec || {}, cloudRec);
+              }
+            });
+          }
+
+          // 若目前沒有未送出的草稿變更，重設草稿快取以顯示雲端最新資料
+          if (!teacherDraftDirty) {
+            teacherDraft = null;
+            teacherDraftKey = '';
+          }
+
           saveState();
           renderAll();
+          if (!silent) showToast('☁️ 已同步雲端最新聯絡簿與家長簽名');
         }
       } catch (e) {
         console.warn('Teacher GAS sync failed:', e);
+      } finally {
+        _isSyncingTeacherGas = false;
+      }
+    }
+
+    // 1. 網頁開啟時自動同步一次
+    (async function initTeacherGasSync() {
+      await syncTeacherFromGas({ silent: true });
+    })();
+
+    // 2. 每次切換學生或切換日期時，自動向雲端拉取最新家長簽名
+    (function hookTeacherContextSync() {
+      const origSelectStudent = window.selectStudent;
+      if (typeof origSelectStudent === 'function') {
+        window.selectStudent = function(id) {
+          origSelectStudent(id);
+          syncTeacherFromGas({ silent: true });
+        };
+      }
+
+      const dateInp = document.getElementById('dateInput');
+      if (dateInp) {
+        dateInp.addEventListener('change', function() {
+          syncTeacherFromGas({ silent: true });
+        });
       }
     })();
   </script>
