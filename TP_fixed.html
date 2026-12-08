@@ -1792,14 +1792,18 @@
       <!-- Right Main Panel -->
       <main class="card" id="editorCard">
         <!-- Switch between Single Edit and Batch Mode -->
+        <!-- Switch between Single Edit and Batch Mode -->
         <div class="teacher-mode-bar">
           <div class="segmented" role="tablist" aria-label="書寫模式">
             <button type="button" id="subModeSingleBtn" class="active" onclick="setTeacherSubMode('single')">✍️ 單本填寫</button>
             <button type="button" id="subModeBatchBtn" onclick="setTeacherSubMode('batch')">📋 批次處理（多本同時輸入）</button>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" onclick="openLibraryModal('homework')">📚 管理智慧紀錄庫</button>
-          <button type="button" class="btn btn-soft btn-sm" onclick="exportAllParentUrlsCsv()">🔗 匯出所有家長網址</button>
-          <button type="button" class="btn btn-soft btn-sm" onclick="openAllQrPrintView()">🖨️ 產生全班 QR Code</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft btn-sm" onclick="syncTeacherFromGas()">🔄 立即同步雲端</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openLibraryModal('homework')">📚 管理智慧紀錄庫</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="exportAllParentUrlsCsv()">🔗 匯出所有家長網址</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openAllQrPrintView()">🖨️ 產生全班 QR Code</button>
+          </div>
         </div>
 
         <!-- SINGLE STUDENT MODE -->
