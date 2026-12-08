@@ -2551,51 +2551,11 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
- <script>
+<script>
     window.PARENT_ONLY_MODE = true;
 
     // === Google Apps Script 雲端同步設定 ===
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyyXy91qaSOFzHULvEdSexvfnYARXJDSjKAJjv6_eSpFOi_HppSkJf00gkgU3TwmYN6/exec';
-
-    if (typeof STORAGE_KEY === 'undefined') {
-      var STORAGE_KEY = 'cram_school_econtact_v8';
-    }
-    if (typeof HW_CHECK_OPTIONS === 'undefined') {
-      var HW_CHECK_OPTIONS = [
-        { key: 'done_corrected', label: '已完成並訂正完畢', style: 'checked-done', icon: '✅' },
-        { key: 'done_uncorrected', label: '已完成，尚未訂正（回家請訂正）', style: 'checked-warn', icon: '📝' },
-        { key: 'incomplete', label: '未完成，回家請記得完成', style: 'checked-danger', icon: '⚠️' }
-      ];
-    }
-    if (typeof HW_CORE_SUBJECTS === 'undefined') {
-      var HW_CORE_SUBJECTS = [
-        { key: 'chinese', title: '📖 國語作業' },
-        { key: 'math', title: '🔢 數學作業' }
-      ];
-    }
-    
-    if (typeof GRADE_ZH === 'undefined') {
-      var GRADE_ZH = ['', '一', '二', '三', '四', '五', '六'];
-    }
-    if (typeof DEFAULT_BAND_TEACHERS === 'undefined') {
-      var DEFAULT_BAND_TEACHERS = { low: '林依廷老師', midhigh: '呂文琪老師' };
-    }
-    if (typeof PRESET_TEACHER_SIGNERS === 'undefined') {
-      var PRESET_TEACHER_SIGNERS = ['林依廷老師', '呂文琪老師', '陳慧慈老師'];
-    }
-    if (typeof ALL_SIX_SUBJECTS === 'undefined') {
-      var ALL_SIX_SUBJECTS = [
-        { key: 'chinese', label: '📖 國語作業' },
-        { key: 'math', label: '🔢 數學作業' },
-        { key: 'english', label: '🔤 英文作業' },
-        { key: 'science', label: '🔬 自然作業' },
-        { key: 'social', label: '🗺️ 社會作業' },
-        { key: 'misc', label: '📝 其他作業' }
-      ];
-    }
-    if (typeof TW_HOLIDAYS === 'undefined') {
-      var TW_HOLIDAYS = {};
-    }
     
     function getGasUrl() {
       const custom = (state && state.gasWebappUrl) ? state.gasWebappUrl.trim() : '';
