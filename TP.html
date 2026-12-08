@@ -2550,7 +2550,8 @@
   </div>
 
   <!-- Mobile Floating Controls Toggle Button (collapsed by default to avoid overlap) -->
-  <button type="button" id="mobileFloatToggleBtn" class="mobile-float-toggle-btn no-print" onclick="toggleMobileFloats()">🧰 快捷</button>
+  <button type="button" id="mobileFloatToggleBtn" class="mobile-float-toggle-btn no-print" onclick="toggleMobileFloats()">🧰 快捷鍵
+  </button>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -3695,7 +3696,7 @@
     function toggleMobileFloats() {
       const open = document.body.classList.toggle('mobile-floats-open');
       const btn = document.getElementById('mobileFloatToggleBtn');
-      if (btn) btn.textContent = open ? '✕ 收合' : '🧰 快捷';
+      if (btn) btn.textContent = open ? '✕ 收合' : '🧰 快捷鍵';
     }
 
     function toggleBandCollapse(band) {
