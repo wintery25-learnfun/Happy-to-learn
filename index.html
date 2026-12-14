@@ -10,6 +10,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PapaParse（defer 非阻塞載入，僅於設定備援 CSV 時使用） -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- 預先建立連線，縮短首次載入商品與圖片的延遲 -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
   <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1821,6 +1825,7 @@
         }
 
         const cartChanged = reconcileCartWithLatestCatalog(true);
+        saveCatalogCache();
 
         if (catalogChanged || cartChanged) {
           renderZoneNavigation();
@@ -2582,7 +2587,7 @@
             <div data-action="open-detail" data-uid="${escapeAttr(item.uid)}"
               class="relative aspect-square bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer">
               ${item.img ? `
-                <img src="${escapeAttr(item.img)}" alt="${escapeAttr(item.name)}" loading="lazy"
+                <img src="${escapeAttr(getCardThumbUrl(item.img))}" alt="${escapeAttr(item.name)}" loading="lazy" decoding="async"
                   onerror="handleProductImageError(this)"
                   class="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300">
                 <div class="hidden text-slate-300 flex flex-col items-center justify-center p-4 text-center">
@@ -3999,6 +4004,65 @@
       toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2800);
     }
 
+    // ==================== 秒開快取（SWR）與列表縮圖加速 ====================
+    const CATALOG_CACHE_STORAGE_KEY = "lexue_catalog_cache_v1";
+    const CATALOG_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 本地快取最長保留 24 小時
+
+    function getCardThumbUrl(rawUrl) {
+      const url = String(rawUrl || "").trim();
+      if (!url) return "";
+      // Google Drive 縮圖：列表用 w480 加速 3~4 倍，點進詳情仍維持 w1000 高清
+      if (/drive\.google\.com\/thumbnail\?/i.test(url)) {
+        return url.replace(/sz=w\d+/i, "sz=w480");
+      }
+      // Cloudinary 圖片：自動套用 w_480 壓縮與最佳格式（WebP/AVIF）
+      if (/res\.cloudinary\.com\/.+\/image\/upload\/v\d+\//i.test(url)) {
+        return url.replace("/image/upload/", "/image/upload/w_480,q_auto,f_auto/");
+      }
+      return url;
+    }
+
+    function saveCatalogCache() {
+      if (!Array.isArray(allProducts) || allProducts.length === 0) return;
+      try {
+        localStorage.setItem(CATALOG_CACHE_STORAGE_KEY, JSON.stringify({
+          savedAt: Date.now(),
+          products: allProducts,
+          zoneStatus: zoneStatus
+        }));
+      } catch (e) {}
+    }
+
+    function hydrateCatalogFromCache() {
+      try {
+        const raw = localStorage.getItem(CATALOG_CACHE_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.products) || parsed.products.length === 0) return false;
+        if (parsed.savedAt && Date.now() - parsed.savedAt > CATALOG_CACHE_MAX_AGE_MS) return false;
+
+        allProducts = parsed.products;
+        if (parsed.zoneStatus && typeof parsed.zoneStatus === "object") {
+          zoneStatus = parsed.zoneStatus;
+        }
+        lastCatalogDigest = computeCatalogDigest(allProducts);
+        reconcileCartWithLatestCatalog(false, true);
+
+        document.getElementById("loadingState")?.classList.add("hidden");
+        document.getElementById("statusBar")?.classList.remove("hidden");
+        const lastUpdatedEl = document.getElementById("lastUpdated");
+        if (lastUpdatedEl) lastUpdatedEl.textContent = "秒開快取顯示中・背景同步最新庫存...";
+
+        renderZoneNavigation();
+        renderCategoryTabs();
+        renderProducts();
+        renderCart(true);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     // ==================== 頁面載入初始化 ====================
     window.addEventListener("DOMContentLoaded", () => {
       trackPageVisitOncePerSession();
@@ -4008,8 +4072,12 @@
       initSidebarResizer();
       toggleCartBuyerSection(true);
       initLiff();
-      renderZoneNavigation();
-      renderCart();
+      // 先從本機快取 0 毫秒秒開商品，再於背景無感同步最新庫存
+      const hydrated = hydrateCatalogFromCache();
+      if (!hydrated) {
+        renderZoneNavigation();
+        renderCart();
+      }
       loadAllZones(false);
 
       document.addEventListener("keydown", handleGlobalKeydown);
