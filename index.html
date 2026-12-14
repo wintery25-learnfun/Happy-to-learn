@@ -1109,7 +1109,8 @@
     const GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxlrrbgm6lACtMk89X77rhmb6dCCFs0k2n9qsG0brJgNGKNFzdfcZLRnm9EJKVvWdU/exec";
     const STORE_NAME = "樂學歡樂賣";
     const GAS_SYNC_MIN_INTERVAL_MS = 10000; // 避免切分頁/焦點重複打 API 的最小冷卻時間
-    const GAS_POLL_INTERVAL_MS = 30000;     // 背景自動同步間隔（30 秒，兼顧即時性與 GAS 配額）
+    const GAS_POLL_BASE_MS = 30000;         // 背景同步基礎間隔（30 秒）
+    const GAS_POLL_JITTER_MS = 15000;       // 隨機抖動 0~15 秒，錯開多人同時輪詢避免塞車
 
     // ==================== 後台數據統計（進站人次與商品瀏覽次數，客人端不可見） ====================
     const recentProductViewTimestamps = {};
@@ -4022,11 +4023,17 @@
         syncLiveCatalogFromGAS(true);
       });
 
-      setInterval(() => {
-        if (document.visibilityState === "visible") {
-          syncLiveCatalogFromGAS(true);
-        }
-      }, GAS_POLL_INTERVAL_MS);
+      // 使用隨機抖動（30~45 秒）錯開多人同時輪詢，避免 50+ 人在線時同步齊射造成塞車
+      function scheduleNextGasPoll() {
+        const delay = GAS_POLL_BASE_MS + Math.floor(Math.random() * GAS_POLL_JITTER_MS);
+        setTimeout(async () => {
+          if (document.visibilityState === "visible") {
+            await syncLiveCatalogFromGAS(true);
+          }
+          scheduleNextGasPoll();
+        }, delay);
+      }
+      scheduleNextGasPoll();
 
       setInterval(() => {
         if (document.visibilityState === "visible") {
